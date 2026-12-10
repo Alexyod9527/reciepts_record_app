@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<title>收據記帳</title>
+<style>
+  :root {
+    --bg: #f4efe8;
+    --card: #fffdfb;
+    --ink: #1c1917;
+    --muted: #78716c;
+    --line: #e7e0d6;
+    --accent: #c2410c;
+    --accent-soft: #ffedd5;
+    --danger: #b91c1c;
+    --shadow: 0 1px 2px rgba(28,25,23,.06), 0 8px 24px rgba(28,25,23,.05);
+    --radius: 16px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang HK", "Noto Sans HK", "Microsoft JhengHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+    padding-bottom: 96px;
+  }
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    background: #c2410c;
+    color: #fff;
+    padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
+  }
+  header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+  header p { margin: 2px 0 0; font-size: .85rem; opacity: .9; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 12px 24px; }
+  .totals {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+  }
+  .stat span { display: block; color: var(--muted); font-size: .78rem; }
+  .stat strong { display: block; font-size: 1.15rem; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stat.grand { grid-column: 1 / -1; background: #1c1917; color: #fff; border-color: #1c1917; }
+  .stat.grand span { color: #d6d3d1; }
+  .stat.grand strong { font-size: 1.5rem; }
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  label { display: block; font-size: .8rem; color: var(--muted); margin-bottom: 4px; }
+  input, textarea, select {
+    width: 100%;
+    font: inherit;
+    font-size: 16px;
+    color: var(--ink);
+    background: #fff;
+    border: 1px solid #d6d3d1;
+    border-radius: 10px;
+    padding: 10px 12px;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  .row-actions, .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  button {
+    font: inherit;
+    font-size: .95rem;
+    border: 0;
+    border-radius: 999px;
+    padding: 10px 14px;
+    cursor: pointer;
+    background: #e7e5e4;
+    color: var(--ink);
+  }
+  button.primary { background: var(--accent); color: #fff; font-weight: 650; }
+  button.ghost { background: transparent; border: 1px solid var(--line); }
+  button.danger { background: #fee2e2; color: var(--danger); }
+  .fab {
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+    z-index: 6;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 999px;
+    padding: 14px 18px;
+    font-weight: 700;
+    box-shadow: 0 8px 20px rgba(194,65,12,.35);
+  }
+  .count { color: var(--muted); font-size: .85rem; margin: 4px 2px 8px; }
+  .trip {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    box-shadow: var(--shadow);
+  }
+  .trip-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .when { font-weight: 700; }
+  .when small { display: block; font-weight: 500; color: var(--muted); margin-top: 2px; }
+  .trip-total { font-weight: 750; font-size: 1.15rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .places {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 6px;
+    margin: 8px 0;
+  }
+  .places div {
+    background: #faf7f2;
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+  .places span { display: block; font-size: .72rem; color: var(--muted); }
+  .places b { font-weight: 600; white-space: pre-wrap; }
+  @media (min-width: 640px) {
+    .places { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  .fees {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .fees div {
+    background: #faf7f2;
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+  .fees span { display: block; font-size: .72rem; color: var(--muted); }
+  .fees b { font-variant-numeric: tabular-nums; font-size: .92rem; }
+  .empty {
+    text-align: center;
+    color: var(--muted);
+    padding: 36px 12px;
+  }
+  dialog {
+    border: 0;
+    border-radius: 18px;
+    padding: 0;
+    width: min(520px, calc(100% - 20px));
+    box-shadow: 0 20px 60px rgba(0,0,0,.25);
+  }
+  dialog::backdrop { background: rgba(28,25,23,.45); }
+  .dialog-body { padding: 16px; }
+  .dialog-body h2 { margin: 0 0 12px; font-size: 1.15rem; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .full { grid-column: 1 / -1; }
+  .computed {
+    background: var(--accent-soft);
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .computed strong { font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+  .hint { color: var(--muted); font-size: .78rem; margin-top: 8px; }
+  @media (min-width: 640px) {
+    .totals { grid-template-columns: repeat(5, 1fr); }
+    .stat.grand { grid-column: auto; }
+  }
+
+  .undo {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: calc(78px + env(safe-area-inset-bottom));
+    z-index: 7;
+    max-width: 420px;
+    margin: 0 auto;
+    background: #1c1917;
+    color: #fff;
+    border-radius: 14px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  }
+  .undo[hidden] { display: none; }
+  .undo button { background: #fff; color: #1c1917; font-weight: 700; }
+
+</style>
+</head>
+<body>
+<header>
+  <h1>收據記帳</h1>
+  <p>貨車行程收據 · 資料只存在呢部機嘅瀏覽器</p>
+</header>
+<main>
+  <section class="totals" aria-label="合計">
+    <div class="stat"><span>車費</span><strong id="sumFare">$0</strong></div>
+    <div class="stat"><span>隧道費</span><strong id="sumTunnel">$0</strong></div>
+    <div class="stat"><span>停車場費</span><strong id="sumParking">$0</strong></div>
+    <div class="stat"><span>其他費用</span><strong id="sumOther">$0</strong></div>
+    <div class="stat grand"><span>總收費</span><strong id="sumTotal">$0</strong></div>
+  </section>
+
+  <section class="panel">
+    <div class="filters">
+      <div>
+        <label for="fromDate">由</label>
+        <input id="fromDate" type="date">
+      </div>
+      <div>
+        <label for="toDate">至</label>
+        <input id="toDate" type="date">
+      </div>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="clearFilter" class="ghost">清除日期篩選</button>
+      <button type="button" id="exportXlsx" class="primary">匯出 Excel</button>
+      <button type="button" id="exportCsv" class="ghost">匯出 CSV</button>
+      <button type="button" id="exportBackup" class="ghost">備份 JSON</button>
+      <button type="button" id="deleteAll" class="danger">一鍵刪除所有單</button>
+      <label class="ghost" style="margin:0;border:1px solid var(--line);border-radius:999px;padding:10px 14px;cursor:pointer;color:var(--ink);">
+        匯入備份
+        <input id="importBackup" type="file" accept="application/json,.json,.csv,text/csv" hidden>
+      </label>
+    </div>
+  </section>
+
+  <p class="count" id="countLabel"></p>
+  <section id="list"></section>
+</main>
+
+<div id="undoBar" class="undo" hidden>
+  <span id="undoText">已刪除</span>
+  <button type="button" id="undoBtn">復原</button>
+</div>
+
+<button type="button" class="fab" id="addBtn">＋ 新增行程</button>
+
+<dialog id="editor">
+  <form method="dialog" class="dialog-body" id="editorForm">
+    <h2 id="editorTitle">新增行程</h2>
+    <div class="form-grid">
+      <div class="full">
+        <label for="fDate">日期</label>
+        <input id="fDate" type="date" required>
+      </div>
+      <div>
+        <label for="fStart">開始時間（24 小時制）</label>
+        <input id="fStart" type="text" inputmode="numeric" placeholder="例如 21:00" autocomplete="off">
+      </div>
+      <div>
+        <label for="fEnd">結束時間（24 小時制）</label>
+        <input id="fEnd" type="text" inputmode="numeric" placeholder="例如 23:00" autocomplete="off">
+      </div>
+      <div class="full">
+        <label for="fPickup">上貨點</label>
+        <input id="fPickup" type="text" placeholder="上貨點">
+      </div>
+      <div class="full">
+        <label for="fDropoff">落貨點</label>
+        <input id="fDropoff" type="text" placeholder="落貨點">
+      </div>
+      <div class="full">
+        <label for="fNote">備註</label>
+        <textarea id="fNote" placeholder="備註"></textarea>
+      </div>
+      <div>
+        <label for="fFare">車費</label>
+        <input id="fFare" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div>
+        <label for="fTunnel">隧道費</label>
+        <input id="fTunnel" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div>
+        <label for="fParking">停車場費</label>
+        <input id="fParking" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div>
+        <label for="fOther">其他費用</label>
+        <input id="fOther" type="number" min="0" step="0.1" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="full computed">
+        <span>總收費</span>
+        <strong id="fTotal">$0</strong>
+      </div>
+    </div>
+    <p class="hint">總收費會自動將車費、隧道費、停車場費同其他費用加埋。</p>
+    <div class="row-actions" style="justify-content:flex-end;">
+      <button type="button" id="cancelBtn" class="ghost">取消</button>
+      <button type="submit" class="primary" value="save">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+(function () {
+  var STORAGE_KEY = "receipt-ledger-v1";
+  var SEED_KEY = "receipt-ledger-seeded-v1";
+
+  var SEED = [];
+
+  var entries = [];
+  var editingId = null;
+
+  function uid() {
+    return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function num(v) {
+    if (v === "" || v == null) return 0;
+    var n = Number(String(v).replace(/,/g, "").trim());
+    return isFinite(n) ? n : 0;
+  }
+
+  function money(n) {
+    var x = Math.round(num(n) * 100) / 100;
+    return "$" + x.toLocaleString("en-HK", { maximumFractionDigits: 2 });
+  }
+
+  function totalOf(e) {
+    return num(e.fare) + num(e.tunnel) + num(e.parking) + num(e.other);
+  }
+
+  function normalizeClock(value) {
+    var m = String(value || "").trim().match(/^(\d{1,2}):(\d{2})/);
+    if (!m) return "";
+    var h = Number(m[1]);
+    var min = Number(m[2]);
+    if (h > 23 || min > 59) return "";
+    return String(h).padStart(2, "0") + ":" + String(min).padStart(2, "0");
+  }
+
+  function splitTimeRange(value) {
+    var s = String(value || "").trim();
+    if (!s) return { start: "", end: "" };
+    var parts = s.split(/\s*[–—-]\s*/).filter(Boolean);
+    if (parts.length >= 2) return { start: normalizeClock(parts[0]), end: normalizeClock(parts[1]) };
+    return { start: normalizeClock(s), end: "" };
+  }
+
+  function startMinutes(entry) {
+    var time = "";
+    if (entry && typeof entry === "object") time = entry.startTime || entry.time || "";
+    else time = entry || "";
+    var m = String(time).match(/(\d{1,2}):(\d{2})/);
+    if (!m) return 24 * 60 + 1;
+    return Number(m[1]) * 60 + Number(m[2]);
+  }
+
+  function compareEntries(a, b) {
+    if (a.date !== b.date) return a.date < b.date ? -1 : 1;
+    var ta = startMinutes(a);
+    var tb = startMinutes(b);
+    if (ta !== tb) return ta - tb;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  }
+
+  function formatTripTimes(e) {
+    var a = e.startTime || "";
+    var b = e.endTime || "";
+    if (a && b) return "開始 " + a + "　結束 " + b;
+    if (a) return "開始 " + a;
+    if (b) return "結束 " + b;
+    return "未填時間";
+  }
+
+  function formatDate(iso) {
+    if (!iso) return "未填日期";
+    var p = iso.split("-");
+    if (p.length !== 3) return iso;
+    return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+  }
+
+
+  function hasSplitFields(e) {
+    return Object.prototype.hasOwnProperty.call(e, "pickup") ||
+      Object.prototype.hasOwnProperty.call(e, "dropoff") ||
+      Object.prototype.hasOwnProperty.call(e, "note");
+  }
+
+  function splitCombined(route) {
+    var text = String(route || "").trim();
+    if (!text) return { pickup: "", dropoff: "", note: "" };
+    var parts = text.split(/\s*—\s*/).map(function (s) { return s.trim(); }).filter(Boolean);
+    if (parts.length <= 1) return { pickup: text, dropoff: "", note: "" };
+    if (parts.length === 2) return { pickup: parts[0], dropoff: parts[1], note: "" };
+    return { pickup: parts[0], dropoff: parts[1], note: parts.slice(2).join(" — ") };
+  }
+
+  function curatedFor(e) {
+    var id = e.id || "";
+    var m = String(id).match(/^seed-(\d+)$/);
+    if (!m) return null;
+    var row = SEED[Number(m[1]) - 1];
+    if (!row) return null;
+    var route = String(e.route || "").trim();
+    if (route && route !== row.original) return null;
+    return row;
+  }
+
+  function migrateSplit() {
+    var changed = false;
+    entries.forEach(function (e) {
+      if (hasSplitFields(e)) return;
+      var curated = curatedFor(e);
+      var split = curated
+        ? { pickup: curated.pickup || "", dropoff: curated.dropoff || "", note: curated.note || "" }
+        : splitCombined(e.route);
+      e.pickup = split.pickup;
+      e.dropoff = split.dropoff;
+      e.note = split.note;
+      changed = true;
+    });
+    if (changed) save();
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      entries = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(entries)) entries = [];
+    } catch (err) {
+      entries = [];
+    }
+    if (!localStorage.getItem(SEED_KEY)) {
+      if (entries.length === 0) {
+        entries = SEED.map(function (row, i) {
+          return {
+            id: "seed-" + String(i + 1).padStart(2, "0"),
+            date: row.date,
+            time: row.time,
+            pickup: row.pickup || "",
+            dropoff: row.dropoff || "",
+            note: row.note || "",
+            fare: row.fare,
+            tunnel: row.tunnel,
+            parking: row.parking,
+            other: row.other,
+            createdAt: i + 1
+          };
+        });
+        save();
+      }
+      localStorage.setItem(SEED_KEY, "1");
+    }
+    migrateSplit();
+    migrateTimes();
+  }
+
+  function migrateTimes() {
+    var changed = false;
+    entries.forEach(function (e) {
+      if (Object.prototype.hasOwnProperty.call(e, "startTime") || Object.prototype.hasOwnProperty.call(e, "endTime")) {
+        e.startTime = normalizeClock(e.startTime);
+        e.endTime = normalizeClock(e.endTime);
+        return;
+      }
+      var split = splitTimeRange(e.time);
+      e.startTime = split.start;
+      e.endTime = split.end;
+      changed = true;
+    });
+    if (changed) save();
+  }
+
+  function save() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  }
+
+  function filtered() {
+    var from = document.getElementById("fromDate").value;
+    var to = document.getElementById("toDate").value;
+    return entries.filter(function (e) {
+      if (from && (!e.date || e.date < from)) return false;
+      if (to && (!e.date || e.date > to)) return false;
+      return true;
+    }).sort(compareEntries);
+  }
+
+  function render() {
+    var rows = filtered();
+    var sums = { fare: 0, tunnel: 0, parking: 0, other: 0, total: 0 };
+    rows.forEach(function (e) {
+      sums.fare += num(e.fare);
+      sums.tunnel += num(e.tunnel);
+      sums.parking += num(e.parking);
+      sums.other += num(e.other);
+      sums.total += totalOf(e);
+    });
+    document.getElementById("sumFare").textContent = money(sums.fare);
+    document.getElementById("sumTunnel").textContent = money(sums.tunnel);
+    document.getElementById("sumParking").textContent = money(sums.parking);
+    document.getElementById("sumOther").textContent = money(sums.other);
+    document.getElementById("sumTotal").textContent = money(sums.total);
+
+    var from = document.getElementById("fromDate").value;
+    var to = document.getElementById("toDate").value;
+    var label = rows.length + " 筆行程";
+    if (from || to) label += "（已按日期篩選，全部共 " + entries.length + " 筆）";
+    document.getElementById("countLabel").textContent = label;
+
+    var list = document.getElementById("list");
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">呢個日期範圍未有行程。撳右下角「新增行程」加入。</div>';
+      return;
+    }
+    list.innerHTML = rows.map(function (e) {
+      return (
+        '<article class="trip">' +
+          '<div class="trip-top">' +
+            '<div class="when">' + escapeHtml(formatDate(e.date)) +
+              '<small>' + escapeHtml(formatTripTimes(e)) + "</small></div>" +
+            '<div class="trip-total">' + money(totalOf(e)) + "</div>" +
+          "</div>" +
+          '<div class="places">' +
+            placeCell("上貨點", e.pickup) +
+            placeCell("落貨點", e.dropoff) +
+            placeCell("備註", e.note) +
+          "</div>" +
+          '<div class="fees">' +
+            feeCell("車費", e.fare) +
+            feeCell("隧道費", e.tunnel) +
+            feeCell("停車場費", e.parking) +
+            feeCell("其他費用", e.other) +
+          "</div>" +
+          '<div class="row-actions">' +
+            '<button type="button" data-edit="' + escapeHtml(e.id) + '">修改</button>' +
+            '<button type="button" class="danger" data-del="' + escapeHtml(e.id) + '">一鍵刪除</button>' +
+          "</div>" +
+        "</article>"
+      );
+    }).join("");
+  }
+
+  function feeCell(label, value) {
+    return "<div><span>" + label + "</span><b>" + money(value) + "</b></div>";
+  }
+
+  function placeCell(label, value) {
+    var text = String(value || "").trim();
+    return "<div><span>" + label + "</span><b>" + escapeHtml(text || "—") + "</b></div>";
+  }
+
+  function escapeHtml(s) {
+    return String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function updateFormTotal() {
+    var t = num(document.getElementById("fFare").value) +
+      num(document.getElementById("fTunnel").value) +
+      num(document.getElementById("fParking").value) +
+      num(document.getElementById("fOther").value);
+    document.getElementById("fTotal").textContent = money(t);
+  }
+
+  function openEditor(entry) {
+    editingId = entry ? entry.id : null;
+    document.getElementById("editorTitle").textContent = entry ? "修改行程" : "新增行程";
+    document.getElementById("fDate").value = entry ? entry.date : todayIso();
+    document.getElementById("fStart").value = entry ? (entry.startTime || "") : "";
+    document.getElementById("fEnd").value = entry ? (entry.endTime || "") : "";
+    document.getElementById("fPickup").value = entry ? (entry.pickup || "") : "";
+    document.getElementById("fDropoff").value = entry ? (entry.dropoff || "") : "";
+    document.getElementById("fNote").value = entry ? (entry.note || "") : "";
+    document.getElementById("fFare").value = entry && num(entry.fare) ? entry.fare : "";
+    document.getElementById("fTunnel").value = entry && num(entry.tunnel) ? entry.tunnel : "";
+    document.getElementById("fParking").value = entry && num(entry.parking) ? entry.parking : "";
+    document.getElementById("fOther").value = entry && num(entry.other) ? entry.other : "";
+    updateFormTotal();
+    document.getElementById("editor").showModal();
+    document.getElementById("fPickup").focus();
+  }
+
+  function todayIso() {
+    var d = new Date();
+    var m = String(d.getMonth() + 1).padStart(2, "0");
+    var day = String(d.getDate()).padStart(2, "0");
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+
+  function csvEscape(value) {
+    var s = String(value == null ? "" : value);
+    if (/[",\n\r]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function deliverFile(filename, blob) {
+    if (window.ReceiptSaver && typeof window.ReceiptSaver.saveBase64 === "function") {
+      var reader = new FileReader();
+      reader.onloadend = function () {
+        var result = String(reader.result || "");
+        var comma = result.indexOf(",");
+        var payload = comma >= 0 ? result.slice(comma + 1) : "";
+        window.ReceiptSaver.saveBase64(filename, blob.type || "application/octet-stream", payload);
+      };
+      reader.readAsDataURL(blob);
+      return;
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function download(filename, text, mime) {
+    deliverFile(filename, new Blob([text], { type: mime }));
+  }
+
+
+  function xmlEscape(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  var CRC_TABLE = (function () {
+    var table = new Uint32Array(256);
+    for (var n = 0; n < 256; n++) {
+      var c = n;
+      for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  function crc32(bytes) {
+    var crc = 0 ^ (-1);
+    for (var i = 0; i < bytes.length; i++) {
+      crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+    }
+    return (crc ^ (-1)) >>> 0;
+  }
+
+  function u16(n) {
+    return new Uint8Array([n & 255, (n >>> 8) & 255]);
+  }
+  function u32(n) {
+    return new Uint8Array([n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255]);
+  }
+  function concatBytes(parts) {
+    var len = 0;
+    parts.forEach(function (p) { len += p.length; });
+    var out = new Uint8Array(len);
+    var off = 0;
+    parts.forEach(function (p) { out.set(p, off); off += p.length; });
+    return out;
+  }
+
+  function zipStore(files) {
+    var encoder = new TextEncoder();
+    var locals = [];
+    var centrals = [];
+    var offset = 0;
+    files.forEach(function (file) {
+      var name = encoder.encode(file.name);
+      var data = typeof file.data === "string" ? encoder.encode(file.data) : file.data;
+      var crc = crc32(data);
+      var local = concatBytes([
+        u32(0x04034b50),
+        u16(20),
+        u16(0x0800),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(crc),
+        u32(data.length),
+        u32(data.length),
+        u16(name.length),
+        u16(0),
+        name,
+        data
+      ]);
+      var central = concatBytes([
+        u32(0x02014b50),
+        u16(20),
+        u16(20),
+        u16(0x0800),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(crc),
+        u32(data.length),
+        u32(data.length),
+        u16(name.length),
+        u16(0),
+        u16(0),
+        u16(0),
+        u16(0),
+        u32(0),
+        u32(offset),
+        name
+      ]);
+      locals.push(local);
+      centrals.push(central);
+      offset += local.length;
+    });
+    var centralDir = concatBytes(centrals);
+    var end = concatBytes([
+      u32(0x06054b50),
+      u16(0),
+      u16(0),
+      u16(files.length),
+      u16(files.length),
+      u32(centralDir.length),
+      u32(offset),
+      u16(0)
+    ]);
+    return concatBytes(locals.concat([centralDir, end]));
+  }
+
+  function colLetter(n) {
+    var s = "";
+    while (n > 0) {
+      var m = (n - 1) % 26;
+      s = String.fromCharCode(65 + m) + s;
+      n = Math.floor((n - 1) / 26);
+    }
+    return s;
+  }
+
+  function sheetCell(ref, value, kind) {
+    var style = "";
+    if (kind === "date") style = ' s="1"';
+    else if (kind === "time") style = ' s="2"';
+    else if (kind === "number") style = ' s="3"';
+    if (kind === "date" || kind === "time" || kind === "number" || kind === true) {
+      if (value === "" || value == null) return '<c r="' + ref + '"' + style + "/>";
+      return '<c r="' + ref + '"' + style + "><v>" + Number(value) + "</v></c>";
+    }
+    var text = String(value == null ? "" : value);
+    if (!text) return '<c r="' + ref + '"/>';
+    return '<c r="' + ref + '" t="inlineStr"><is><t xml:space="preserve">' + xmlEscape(text) + "</t></is></c>";
+  }
+
+  function excelDateSerial(iso) {
+    var m = String(iso || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return "";
+    var utc = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var epoch = Date.UTC(1899, 11, 30);
+    return Math.round((utc - epoch) / 86400000);
+  }
+
+  function excelTimeSerial(hhmm) {
+    var clock = normalizeClock(hhmm);
+    if (!clock) return "";
+    var parts = clock.split(":");
+    return (Number(parts[0]) * 60 + Number(parts[1])) / (24 * 60);
+  }
+
+  function buildXlsx(rows) {
+    var headers = ["日期", "開始時間", "結束時間", "上貨點", "落貨點", "備註", "車費", "隧道費", "停車場費", "其他費用", "總收費"];
+    var sheetRows = [];
+    var headerCells = headers.map(function (h, i) {
+      return sheetCell(colLetter(i + 1) + "1", h, false);
+    }).join("");
+    sheetRows.push('<row r="1">' + headerCells + "</row>");
+
+    var sums = { fare: 0, tunnel: 0, parking: 0, other: 0, total: 0 };
+    rows.forEach(function (e, idx) {
+      var r = idx + 2;
+      sums.fare += num(e.fare);
+      sums.tunnel += num(e.tunnel);
+      sums.parking += num(e.parking);
+      sums.other += num(e.other);
+      sums.total += totalOf(e);
+      var values = [
+        [excelDateSerial(e.date), "date"],
+        [excelTimeSerial(e.startTime), "time"],
+        [excelTimeSerial(e.endTime), "time"],
+        [e.pickup || "", "text"],
+        [e.dropoff || "", "text"],
+        [e.note || "", "text"],
+        [num(e.fare) || "", "number"],
+        [num(e.tunnel) || "", "number"],
+        [num(e.parking) || "", "number"],
+        [num(e.other) || "", "number"],
+        [totalOf(e), "number"]
+      ];
+      var cells = values.map(function (pair, i) {
+        return sheetCell(colLetter(i + 1) + r, pair[0], pair[1]);
+      }).join("");
+      sheetRows.push('<row r="' + r + '">' + cells + "</row>");
+    });
+
+    var totalRow = rows.length + 2;
+    var totalCells = [
+      sheetCell("J" + totalRow, "總數:", "text"),
+      sheetCell("K" + totalRow, sums.total, "number")
+    ].join("");
+    sheetRows.push('<row r="' + totalRow + '">' + totalCells + "</row>");
+
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<cols>' +
+        '<col min="1" max="1" width="18" customWidth="1"/>' +
+        '<col min="2" max="3" width="14" customWidth="1"/>' +
+        '<col min="4" max="4" width="34" customWidth="1"/>' +
+        '<col min="5" max="5" width="46" customWidth="1"/>' +
+        '<col min="6" max="6" width="34" customWidth="1"/>' +
+        '<col min="7" max="11" width="12" customWidth="1"/>' +
+      '</cols>' +
+      "<sheetData>" + sheetRows.join("") + "</sheetData>" +
+      "</worksheet>";
+
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      "</Types>";
+
+    var rels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      "</Relationships>";
+
+    var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      '<sheets><sheet name="收據記帳" sheetId="1" r:id="rId1"/></sheets>' +
+      "</workbook>";
+
+    var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      "</Relationships>";
+
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<numFmts count="3">' +
+      '<numFmt numFmtId="164" formatCode="yyyy&quot;年&quot;m&quot;月&quot;d&quot;日"/>' +
+      '<numFmt numFmtId="165" formatCode="hh:mm"/>' +
+      '<numFmt numFmtId="166" formatCode="#,##0.##"/>' +
+      '</numFmts>' +
+      '<fonts count="1"><font><sz val="11"/><name val="Microsoft JhengHei"/></font></fonts>' +
+      '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+      '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="4">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+      '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+      '<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+      '</cellXfs>' +
+      '</styleSheet>';
+
+    return zipStore([
+      { name: "[Content_Types].xml", data: contentTypes },
+      { name: "_rels/.rels", data: rels },
+      { name: "xl/workbook.xml", data: workbook },
+      { name: "xl/_rels/workbook.xml.rels", data: workbookRels },
+      { name: "xl/styles.xml", data: styles },
+      { name: "xl/worksheets/sheet1.xml", data: sheet }
+    ]);
+  }
+
+  function downloadBlob(filename, blob) {
+    deliverFile(filename, blob);
+  }
+
+  function exportXlsx() {
+    var bytes = buildXlsx(filtered());
+    var stamp = new Date().toISOString().slice(0, 10);
+    downloadBlob(
+      "收據記帳_" + stamp + ".xlsx",
+      new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })
+    );
+  }
+
+  function exportCsv() {
+    var rows = filtered();
+    var lines = [["日期", "開始時間", "結束時間", "上貨點", "落貨點", "備註", "車費", "隧道費", "停車場費", "其他費用", "總收費"]];
+    var sums = { fare: 0, tunnel: 0, parking: 0, other: 0, total: 0 };
+    rows.forEach(function (e) {
+      sums.fare += num(e.fare);
+      sums.tunnel += num(e.tunnel);
+      sums.parking += num(e.parking);
+      sums.other += num(e.other);
+      sums.total += totalOf(e);
+      lines.push([
+        e.date || "",
+        e.startTime || "",
+        e.endTime || "",
+        e.pickup || "",
+        e.dropoff || "",
+        e.note || "",
+        num(e.fare) || "",
+        num(e.tunnel) || "",
+        num(e.parking) || "",
+        num(e.other) || "",
+        totalOf(e)
+      ]);
+    });
+    lines.push(["", "", "", "", "", "", "", "", "", "總數:", sums.total]);
+    var csv = "\uFEFF" + lines.map(function (r) { return r.map(csvEscape).join(","); }).join("\r\n");
+    var stamp = new Date().toISOString().slice(0, 10);
+    download("收據記帳_" + stamp + ".csv", csv, "text/csv;charset=utf-8");
+  }
+
+  function exportBackup() {
+    var payload = { app: "receipt-ledger", version: 1, exportedAt: new Date().toISOString(), entries: entries };
+    download("收據記帳備份.json", JSON.stringify(payload, null, 2), "application/json");
+  }
+
+  function importFile(file) {
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var text = String(reader.result || "");
+        var incoming;
+        if (file.name.toLowerCase().endsWith(".csv") || text.indexOf("日期") === 0 || text.charCodeAt(0) === 0xfeff) {
+          incoming = parseCsv(text);
+        } else {
+          var data = JSON.parse(text);
+          incoming = Array.isArray(data) ? data : data.entries;
+        }
+        if (!Array.isArray(incoming) || !incoming.length) {
+          alert("呢個檔案冇行程資料。");
+          return;
+        }
+        if (!confirm("匯入會取代而家 app 入面嘅全部行程。確定？")) return;
+        entries = incoming.map(normalizeEntry);
+        save();
+        render();
+      } catch (err) {
+        alert("讀唔到呢個檔案，請用本 app 匯出嘅 JSON 備份，或者同樣欄位嘅 CSV。");
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function normalizeEntry(e, i) {
+    var pickup = e.pickup;
+    var dropoff = e.dropoff;
+    var note = e.note;
+    if (pickup == null && dropoff == null && note == null) {
+      var split = splitCombined(e.route);
+      pickup = split.pickup;
+      dropoff = split.dropoff;
+      note = split.note;
+    }
+    return {
+      id: e.id || uid(),
+      date: normalizeDate(e.date),
+      startTime: normalizeClock(e.startTime) || splitTimeRange(e.time).start,
+      endTime: normalizeClock(e.endTime) || splitTimeRange(e.time).end,
+      pickup: pickup || "",
+      dropoff: dropoff || "",
+      note: note || "",
+      fare: num(e.fare),
+      tunnel: num(e.tunnel),
+      parking: num(e.parking),
+      other: num(e.other),
+      createdAt: e.createdAt || i + 1
+    };
+  }
+
+  function normalizeDate(value) {
+    var s = String(value || "").trim();
+    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return iso[1] + "-" + iso[2] + "-" + iso[3];
+    var zh = s.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
+    if (zh) return zh[1] + "-" + String(zh[2]).padStart(2, "0") + "-" + String(zh[3]).padStart(2, "0");
+    return s;
+  }
+
+  function parseCsv(text) {
+    if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+    var rows = [];
+    var row = [];
+    var cell = "";
+    var inQuotes = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (inQuotes) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; }
+          else inQuotes = false;
+        } else cell += c;
+      } else if (c === '"') inQuotes = true;
+      else if (c === ",") { row.push(cell); cell = ""; }
+      else if (c === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (c !== "\r") cell += c;
+    }
+    if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+    if (!rows.length) return [];
+    var header = rows[0].map(function (h) { return String(h).trim(); });
+    var idx = {
+      date: header.findIndex(function (h) { return h.indexOf("日期") === 0; }),
+      time: header.findIndex(function (h) { return h === "時間"; }),
+      startTime: header.findIndex(function (h) { return h === "開始時間"; }),
+      endTime: header.findIndex(function (h) { return h === "結束時間"; }),
+      combined: header.findIndex(function (h) { return h.indexOf("上貨點／") === 0 || h.indexOf("上貨點/") === 0; }),
+      pickup: header.findIndex(function (h) { return h === "上貨點"; }),
+      dropoff: header.findIndex(function (h) { return h === "落貨點"; }),
+      note: header.findIndex(function (h) { return h === "備註"; }),
+      fare: header.findIndex(function (h) { return h.indexOf("車費") === 0; }),
+      tunnel: header.findIndex(function (h) { return h.indexOf("隧道") === 0; }),
+      parking: header.findIndex(function (h) { return h.indexOf("停車場") === 0; }),
+      other: header.findIndex(function (h) { return h.indexOf("其他") === 0; })
+    };
+    var out = [];
+    for (var r = 1; r < rows.length; r++) {
+      var cols = rows[r];
+      var joined = cols.join("").trim();
+      if (!joined) continue;
+      if (cols.some(function (c) { return String(c).indexOf("總數") !== -1; })) continue;
+      var date = idx.date >= 0 ? cols[idx.date] : "";
+      if (!normalizeDate(date)) continue;
+      var item = {
+        date: date,
+        time: idx.time >= 0 ? cols[idx.time] : "",
+        startTime: idx.startTime >= 0 ? cols[idx.startTime] : "",
+        endTime: idx.endTime >= 0 ? cols[idx.endTime] : "",
+        fare: idx.fare >= 0 ? cols[idx.fare] : 0,
+        tunnel: idx.tunnel >= 0 ? cols[idx.tunnel] : 0,
+        parking: idx.parking >= 0 ? cols[idx.parking] : 0,
+        other: idx.other >= 0 ? cols[idx.other] : 0
+      };
+      if (idx.pickup >= 0 || idx.dropoff >= 0 || idx.note >= 0) {
+        item.pickup = idx.pickup >= 0 ? cols[idx.pickup] : "";
+        item.dropoff = idx.dropoff >= 0 ? cols[idx.dropoff] : "";
+        item.note = idx.note >= 0 ? cols[idx.note] : "";
+      } else {
+        item.route = idx.combined >= 0 ? cols[idx.combined] : "";
+      }
+      out.push(item);
+    }
+    return out;
+  }
+
+
+  var undoStack = [];
+  var undoTimer = null;
+
+  function showUndo(items) {
+    undoStack = items;
+    var bar = document.getElementById("undoBar");
+    document.getElementById("undoText").textContent = "已刪除 " + items.length + " 筆行程";
+    bar.hidden = false;
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(function () {
+      bar.hidden = true;
+      undoStack = [];
+    }, 8000);
+  }
+
+  function undoDelete() {
+    if (!undoStack.length) return;
+    undoStack.slice().sort(function (a, b) { return a.index - b.index; }).forEach(function (item) {
+      var at = Math.max(0, Math.min(item.index, entries.length));
+      entries.splice(at, 0, item.entry);
+    });
+    undoStack = [];
+    document.getElementById("undoBar").hidden = true;
+    save();
+    render();
+  }
+
+
+  function parseTypedClock(value) {
+    var raw = String(value || "").trim();
+    if (!raw) return "";
+    if (/^\d{3,4}$/.test(raw)) {
+      raw = raw.padStart(4, "0");
+      raw = raw.slice(0, 2) + ":" + raw.slice(2);
+    }
+    return normalizeClock(raw);
+  }
+
+  document.getElementById("addBtn").addEventListener("click", function () { openEditor(null); });
+  document.getElementById("cancelBtn").addEventListener("click", function () {
+    document.getElementById("editor").close();
+  });
+  ["fFare", "fTunnel", "fParking", "fOther"].forEach(function (id) {
+    document.getElementById(id).addEventListener("input", updateFormTotal);
+  });
+  document.getElementById("editorForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var date = document.getElementById("fDate").value;
+    if (!date) return;
+    var startRaw = document.getElementById("fStart").value.trim();
+    var endRaw = document.getElementById("fEnd").value.trim();
+    var startTime = parseTypedClock(startRaw);
+    var endTime = parseTypedClock(endRaw);
+    if ((startRaw && !startTime) || (endRaw && !endTime)) {
+      alert("時間請用 24 小時制，例如 21:00");
+      return;
+    }
+    var record = {
+      date: date,
+      startTime: startTime,
+      endTime: endTime,
+      pickup: document.getElementById("fPickup").value.trim(),
+      dropoff: document.getElementById("fDropoff").value.trim(),
+      note: document.getElementById("fNote").value.trim(),
+      fare: num(document.getElementById("fFare").value),
+      tunnel: num(document.getElementById("fTunnel").value),
+      parking: num(document.getElementById("fParking").value),
+      other: num(document.getElementById("fOther").value)
+    };
+    if (editingId) {
+      entries = entries.map(function (e) {
+        if (e.id !== editingId) return e;
+        return Object.assign({}, e, record);
+      });
+    } else {
+      record.id = uid();
+      record.createdAt = Date.now();
+      entries.push(record);
+    }
+    save();
+    document.getElementById("editor").close();
+    render();
+  });
+  document.getElementById("list").addEventListener("click", function (ev) {
+    var editId = ev.target.getAttribute("data-edit");
+    var delId = ev.target.getAttribute("data-del");
+    if (editId) {
+      var found = entries.find(function (e) { return e.id === editId; });
+      if (found) openEditor(found);
+    }
+    if (delId) {
+      var removed = entries.find(function (e) { return e.id === delId; });
+      if (!removed) return;
+      var index = entries.indexOf(removed);
+      entries = entries.filter(function (e) { return e.id !== delId; });
+      save();
+      render();
+      showUndo([{ entry: removed, index: index }]);
+    }
+  });
+  document.getElementById("fromDate").addEventListener("change", render);
+  document.getElementById("toDate").addEventListener("change", render);
+  document.getElementById("clearFilter").addEventListener("click", function () {
+    document.getElementById("fromDate").value = "";
+    document.getElementById("toDate").value = "";
+    render();
+  });
+  document.getElementById("exportXlsx").addEventListener("click", exportXlsx);
+  document.getElementById("exportCsv").addEventListener("click", exportCsv);
+  document.getElementById("undoBtn").addEventListener("click", undoDelete);
+  document.getElementById("deleteAll").addEventListener("click", function () {
+    if (!entries.length) return;
+    if (!confirm("確定要刪除所有單？")) return;
+    if (!confirm("再確認一次：所有行程都會刪除。確定？")) return;
+    var removed = entries.map(function (entry, index) {
+      return { entry: entry, index: index };
+    });
+    entries = [];
+    save();
+    render();
+    showUndo(removed);
+  });
+  document.getElementById("exportBackup").addEventListener("click", exportBackup);
+  document.getElementById("importBackup").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    if (file) importFile(file);
+    ev.target.value = "";
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>

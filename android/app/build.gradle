@@ -1,0 +1,64 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "app.receiptledger"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "app.receiptledger"
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName "1.0"
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_21
+        targetCompatibility JavaVersion.VERSION_21
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("${rootDir}/release.keystore")
+            storePassword "android"
+            keyAlias "receiptledger"
+            keyPassword "android"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+            signingConfig signingConfigs.release
+        }
+        debug {
+            signingConfig signingConfigs.release
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}
+
+tasks.register("syncHtml", Copy) {
+    from("${rootDir}/../receipt-ledger.html")
+    into("${projectDir}/src/main/assets")
+}
+
+tasks.named("preBuild").configure {
+    dependsOn("syncHtml")
+}
+
+afterEvaluate {
+    tasks.matching { task ->
+        def name = task.name.toLowerCase()
+        name.contains("assets") || name.contains("merge") && name.contains("asset")
+    }.configureEach {
+        dependsOn("syncHtml")
+    }
+}
