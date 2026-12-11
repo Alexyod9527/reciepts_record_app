@@ -182,7 +182,14 @@
         if (!raw) missing.push(key);
         var found = matchControl(collectControls(), key);
         if (!found || !found.element) return;
-        if (found.editable) setControl(found.element, raw);
+        if (found.editable) {
+          var shown = raw;
+          var kind = schema.properties && schema.properties[key] ? schema.properties[key]["x-kind"] : "";
+          if (kind === "date" && win.ReceiptDates && win.ReceiptDates.toDisplay) {
+            shown = win.ReceiptDates.toDisplay(raw) || raw;
+          }
+          setControl(found.element, shown);
+        }
         else if (raw) printedTotal = raw;
       });
       var hint = hintNode();

@@ -251,12 +251,12 @@
   <section class="panel">
     <div class="filters">
       <div>
-        <label for="fromDate">由</label>
-        <input id="fromDate" type="date">
+        <label for="fromDate">由（日/月/年）</label>
+        <input id="fromDate" type="text" inputmode="numeric" placeholder="02/10/2026" autocomplete="off">
       </div>
       <div>
-        <label for="toDate">至</label>
-        <input id="toDate" type="date">
+        <label for="toDate">至（日/月/年）</label>
+        <input id="toDate" type="text" inputmode="numeric" placeholder="02/10/2026" autocomplete="off">
       </div>
     </div>
     <div class="toolbar">
@@ -295,8 +295,8 @@
     <h2 id="editorTitle">新增行程</h2>
     <div class="form-grid">
       <div class="full">
-        <label for="fDate">日期</label>
-        <input id="fDate" type="date" required>
+        <label for="fDate">日期（日/月/年）</label>
+        <input id="fDate" type="text" inputmode="numeric" placeholder="例如 02/10/2026" autocomplete="off" required>
       </div>
       <div>
         <label for="fStart">開始時間（24 小時制）</label>
@@ -419,11 +419,17 @@
     return "未填時間";
   }
 
+  function toIso(value) {
+    return window.ReceiptDates ? window.ReceiptDates.toIso(value) : "";
+  }
+
+  function toDisplay(value) {
+    return window.ReceiptDates ? window.ReceiptDates.toDisplay(value) : "";
+  }
+
   function formatDate(iso) {
     if (!iso) return "未填日期";
-    var p = iso.split("-");
-    if (p.length !== 3) return iso;
-    return Number(p[0]) + "年" + Number(p[1]) + "月" + Number(p[2]) + "日";
+    return toDisplay(iso) || String(iso);
   }
 
 
@@ -523,8 +529,8 @@
   }
 
   function filtered() {
-    var from = document.getElementById("fromDate").value;
-    var to = document.getElementById("toDate").value;
+    var from = toIso(document.getElementById("fromDate").value);
+    var to = toIso(document.getElementById("toDate").value);
     return entries.filter(function (e) {
       if (from && (!e.date || e.date < from)) return false;
       if (to && (!e.date || e.date > to)) return false;
@@ -615,7 +621,7 @@
   function openEditor(entry) {
     editingId = entry ? entry.id : null;
     document.getElementById("editorTitle").textContent = entry ? "修改行程" : "新增行程";
-    document.getElementById("fDate").value = entry ? entry.date : todayIso();
+    document.getElementById("fDate").value = toDisplay(entry ? entry.date : todayIso());
     document.getElementById("fStart").value = entry ? (entry.startTime || "") : "";
     document.getElementById("fEnd").value = entry ? (entry.endTime || "") : "";
     document.getElementById("fPickup").value = entry ? (entry.pickup || "") : "";
@@ -1037,12 +1043,8 @@
   }
 
   function normalizeDate(value) {
-    var s = String(value || "").trim();
-    var iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (iso) return iso[1] + "-" + iso[2] + "-" + iso[3];
-    var zh = s.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);
-    if (zh) return zh[1] + "-" + String(zh[2]).padStart(2, "0") + "-" + String(zh[3]).padStart(2, "0");
-    return s;
+    var iso = toIso(value);
+    return iso || String(value || "").trim();
   }
 
   function parseCsv(text) {
@@ -1158,8 +1160,11 @@
   });
   document.getElementById("editorForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    var date = document.getElementById("fDate").value;
-    if (!date) return;
+    var date = toIso(document.getElementById("fDate").value);
+    if (!date) {
+      alert("日期請用日/月/年，例如 02/10/2026");
+      return;
+    }
     var startRaw = document.getElementById("fStart").value.trim();
     var endRaw = document.getElementById("fEnd").value.trim();
     var startTime = parseTypedClock(startRaw);

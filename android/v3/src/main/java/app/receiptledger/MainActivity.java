@@ -126,8 +126,9 @@ public class MainActivity extends Activity {
 
     private String pageHtml() throws IOException {
         String html = readAsset("receipt-ledger.html");
+        String dates = readAsset("date-format.js");
         String pdf = readAsset("pdf-table.js");
-        String script = "<script>\n" + pdf + "\n</script>";
+        String script = "<script>\n" + dates + "\n</script>\n<script>\n" + pdf + "\n</script>";
         if (html.contains("<!-- v3-pdf-script -->")) {
             return html.replace("<!-- v3-pdf-script -->", script);
         }

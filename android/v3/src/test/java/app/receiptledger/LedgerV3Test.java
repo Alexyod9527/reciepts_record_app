@@ -54,6 +54,9 @@ public class LedgerV3Test {
         String prompt = schema.buildPrompt();
         for (String column : COLUMNS) assertTrue(prompt.contains(column));
         assertTrue(prompt.contains("格式 YYYY-MM-DD"));
+        assertTrue(prompt.contains("日 2 月 10 年 2026"));
+        assertTrue(prompt.contains("2026-10-02"));
+        assertTrue(prompt.contains("不要寫成 2026-02-10"));
         assertTrue(prompt.contains("上貨地點"));
         assertTrue(prompt.contains("落貨地點"));
         assertTrue(prompt.contains("收據上的備註"));
@@ -93,6 +96,15 @@ public class LedgerV3Test {
         assertTrue(projection.missing.contains("備註"));
         assertTrue(projection.missing.contains("隧道費"));
         assertFalse(projection.missing.contains("日期"));
+    }
+
+    @Test
+    public void receiptDayMonthBoxesStayInDayMonthOrder() throws Exception {
+        ReceiptSchema schema = load();
+        ReceiptSchema.Projection projection = schema.project("{\"日期\":\"日 2 月 10 年 2026\"}");
+        assertFalse(projection.malformed);
+        assertEquals("2026-10-02", projection.values.getString("日期"));
+        assertFalse("2026-02-10".equals(projection.values.getString("日期")));
     }
 
     @Test

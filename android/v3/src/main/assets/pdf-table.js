@@ -29,24 +29,31 @@
     return String(n);
   }
 
-  function serialToChinese(serial) {
+  function displayDate(year, month, day) {
+    function pad(value) { return String(value).padStart(2, "0"); }
+    return pad(day) + "/" + pad(month) + "/" + year;
+  }
+
+  function serialToDisplay(serial) {
     var utc = Date.UTC(1899, 11, 30) + Math.round(serial) * 86400000;
     var date = new Date(utc);
-    return date.getUTCFullYear() + "年" + (date.getUTCMonth() + 1) + "月" + date.getUTCDate() + "日";
+    return displayDate(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
   }
 
   function formatPdfDate(value) {
     if (value == null || value === "") return "";
-    if (typeof value === "number" && isFinite(value)) return serialToChinese(value);
+    if (typeof value === "number" && isFinite(value)) return serialToDisplay(value);
     var raw = String(value).trim();
     if (!raw) return "";
     var iso = raw.match(/(\d{4})-(\d{2})-(\d{2})/);
-    if (iso) return Number(iso[1]) + "年" + Number(iso[2]) + "月" + Number(iso[3]) + "日";
+    if (iso) return displayDate(Number(iso[1]), Number(iso[2]), Number(iso[3]));
     var zh = raw.match(/(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/);
-    if (zh) return Number(zh[1]) + "年" + Number(zh[2]) + "月" + Number(zh[3]) + "日";
+    if (zh) return displayDate(Number(zh[1]), Number(zh[2]), Number(zh[3]));
+    var dmy = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if (dmy) return displayDate(Number(dmy[3]), Number(dmy[2]), Number(dmy[1]));
     if (/^\d{4,6}(?:\.0+)?$/.test(raw)) {
       var serial = Number(raw);
-      if (serial >= 20000 && serial <= 80000) return serialToChinese(serial);
+      if (serial >= 20000 && serial <= 80000) return serialToDisplay(serial);
     }
     return raw;
   }
