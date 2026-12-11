@@ -15,3 +15,4 @@ dependencyResolutionManagement {
 rootProject.name = "receipt-ledger"
 include ":app"
 include ":v2"
+include ":v3"
