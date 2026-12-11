@@ -32,7 +32,11 @@ Windows 用下面嘅連結會直接下載檔案。
 
 ### 版本 3
 
-- 安裝檔：`receipt-ledger-v3.apk`（放喺呢個專案入面）
+- [下載版本 3 Android 安裝檔 receipt-ledger-v3.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.0.0/receipt-ledger-v3.apk)
+
+直接下載網址：
+
+- https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.0.0/receipt-ledger-v3.apk
 
 版本 3 可以拍照，或者從相簿揀一張收據相片，用你自己嘅 Gemini API 金鑰讀取欄位。金鑰只儲存在呢部機，唔會寫入匯出檔或者安裝檔。讀取完會打開表格，請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。
 
