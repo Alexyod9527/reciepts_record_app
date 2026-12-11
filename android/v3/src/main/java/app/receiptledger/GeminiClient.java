@@ -115,14 +115,18 @@ public final class GeminiClient {
         String upper = body == null ? "" : body.toUpperCase(Locale.ROOT);
         if (code == 401 || code == 403
                 || upper.contains("API_KEY_INVALID")
-                || upper.contains("API KEY NOT VALID")) {
+                || upper.contains("INVALID_API_KEY")
+                || upper.contains("API KEY NOT VALID")
+                || upper.contains("INCORRECT API KEY")) {
             return Kind.BAD_KEY;
         }
-        if (code == 429
+        if (code == 429 || code == 402
                 || upper.contains("RESOURCE_EXHAUSTED")
                 || upper.contains("QUOTA")
                 || upper.contains("RATE LIMIT")
-                || upper.contains("RATE_LIMIT")) {
+                || upper.contains("RATE_LIMIT")
+                || upper.contains("INSUFFICIENT CREDITS")
+                || upper.contains("PAYMENT REQUIRED")) {
             return Kind.QUOTA;
         }
         return Kind.FAILED;

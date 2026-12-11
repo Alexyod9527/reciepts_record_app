@@ -34,6 +34,9 @@ import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -54,6 +57,11 @@ public class MainActivity extends Activity {
     private static final String PAGE_ORIGIN = "https://receipt-ledger.app/index.html";
     private static final String PREFS = "receipt-ledger-device";
     private static final String PREF_KEY = "gemini_api_key";
+    private static final String PREF_XAI = "xai_api_key";
+    private static final String PREF_GROQ = "groq_api_key";
+    private static final String PREF_OPENROUTER = "openrouter_api_key";
+    private static final String PREF_PROVIDER = "vision_provider";
+    private static final String PREF_OPENROUTER_MODEL = "openrouter_model";
 
     private final ExecutorService ioPool = Executors.newSingleThreadExecutor();
     private WebView webView;
@@ -181,7 +189,7 @@ public class MainActivity extends Activity {
             return;
         }
         webView.evaluateJavascript(
-                "(function(){var d=document.querySelector('dialog[open]');if(d){d.close();return 'closed';}return '';})()",
+                "(function(){var d=document.querySelector('dialog[open]');if(d){d.close();return 'closed';}if(window.closeSideDrawer&&window.closeSideDrawer())return 'closed';return '';})()",
                 value -> {
                     if (value != null && value.contains("closed")) return;
                     leavePage();
@@ -292,7 +300,7 @@ public class MainActivity extends Activity {
             try {
                 byte[] jpeg = jpegFromUri(uri);
                 lastJpeg = jpeg;
-                deliverOnUi(GeminiClient.read(getKey(), Base64.encodeToString(jpeg, Base64.NO_WRAP), schema));
+                deliverOnUi(readReceipt(Base64.encodeToString(jpeg, Base64.NO_WRAP)));
             } catch (Exception error) {
                 runOnUiThread(() -> {
                     recognizing = false;
@@ -312,7 +320,7 @@ public class MainActivity extends Activity {
         recognizing = true;
         setStatus("讀取緊收據，請稍等");
         byte[] jpeg = lastJpeg;
-        ioPool.execute(() -> deliverOnUi(GeminiClient.read(getKey(), Base64.encodeToString(jpeg, Base64.NO_WRAP), schema)));
+        ioPool.execute(() -> deliverOnUi(readReceipt(Base64.encodeToString(jpeg, Base64.NO_WRAP))));
     }
 
     private void deliverOnUi(GeminiClient.Result result) {
@@ -440,7 +448,7 @@ public class MainActivity extends Activity {
     private void showNeedKey() {
         if (isFinishing()) return;
         new AlertDialog.Builder(this)
-                .setMessage("請先喺設定貼上你自己嘅 Gemini API 金鑰。金鑰只會儲存在呢部機。")
+                .setMessage("請先喺設定貼上你自己嘅 " + VisionClient.label(getProvider()) + " API 金鑰。金鑰只會儲存在呢部機。")
                 .setPositiveButton("去設定", (d, w) -> openSettings())
                 .setNegativeButton("人手輸入", (d, w) -> openManual())
                 .show();
@@ -461,27 +469,91 @@ public class MainActivity extends Activity {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
     }
 
+    private GeminiClient.Result readReceipt(String base64Jpeg) {
+        return VisionClient.read(getProvider(), getKey(), getOpenRouterModel(), base64Jpeg, schema);
+    }
+
     private boolean hasKey() {
-        return !getKey().isEmpty();
+        return VisionClient.acceptableApiKey(getKey());
+    }
+
+    private String getProvider() {
+        return VisionClient.normalize(prefs().getString(PREF_PROVIDER, VisionClient.PROVIDER_GEMINI));
     }
 
     private String getKey() {
-        String value = prefs().getString(PREF_KEY, "");
+        return keyFor(getProvider());
+    }
+
+    private String keyFor(String provider) {
+        String name = switch (VisionClient.normalize(provider)) {
+            case VisionClient.PROVIDER_XAI -> PREF_XAI;
+            case VisionClient.PROVIDER_GROQ -> PREF_GROQ;
+            case VisionClient.PROVIDER_OPENROUTER -> PREF_OPENROUTER;
+            default -> PREF_KEY;
+        };
+        String value = prefs().getString(name, "");
         return value == null ? "" : value.trim();
     }
 
-    private boolean saveKey(String key) {
-        String trimmed = key == null ? "" : key.trim();
-        if (trimmed.length() < 10 || trimmed.length() > 200 || containsWhitespace(trimmed)) return false;
-        prefs().edit().putString(PREF_KEY, trimmed).apply();
-        return true;
+    private String getOpenRouterModel() {
+        String value = prefs().getString(PREF_OPENROUTER_MODEL, VisionClient.OPENROUTER_DEFAULT_MODEL);
+        if (value == null || value.trim().isEmpty()) return VisionClient.OPENROUTER_DEFAULT_MODEL;
+        return value.trim();
     }
 
-    private static boolean containsWhitespace(String value) {
-        for (int i = 0; i < value.length(); i++) {
-            if (Character.isWhitespace(value.charAt(i))) return true;
+    private String getConfigJson() {
+        try {
+            JSONObject keys = new JSONObject();
+            keys.put(VisionClient.PROVIDER_GEMINI, keyFor(VisionClient.PROVIDER_GEMINI));
+            keys.put(VisionClient.PROVIDER_XAI, keyFor(VisionClient.PROVIDER_XAI));
+            keys.put(VisionClient.PROVIDER_GROQ, keyFor(VisionClient.PROVIDER_GROQ));
+            keys.put(VisionClient.PROVIDER_OPENROUTER, keyFor(VisionClient.PROVIDER_OPENROUTER));
+            JSONObject body = new JSONObject();
+            body.put("provider", getProvider());
+            body.put("openrouterModel", getOpenRouterModel());
+            body.put("keys", keys);
+            return body.toString();
+        } catch (JSONException error) {
+            return "{}";
         }
-        return false;
+    }
+
+    private boolean saveConfig(String json) {
+        try {
+            JSONObject body = new JSONObject(json == null || json.trim().isEmpty() ? "{}" : json);
+            String provider = VisionClient.normalize(body.optString("provider", VisionClient.PROVIDER_GEMINI));
+            JSONObject keys = body.optJSONObject("keys");
+            if (keys == null) keys = new JSONObject();
+            String gemini = keys.optString(VisionClient.PROVIDER_GEMINI, "");
+            String xai = keys.optString(VisionClient.PROVIDER_XAI, "");
+            String groq = keys.optString(VisionClient.PROVIDER_GROQ, "");
+            String openrouter = keys.optString(VisionClient.PROVIDER_OPENROUTER, "");
+            if (!VisionClient.storableApiKey(gemini) || !VisionClient.storableApiKey(xai)
+                    || !VisionClient.storableApiKey(groq) || !VisionClient.storableApiKey(openrouter)) {
+                return false;
+            }
+            String model = body.optString("openrouterModel", "").trim();
+            if (model.isEmpty()) model = VisionClient.OPENROUTER_DEFAULT_MODEL;
+            if (!VisionClient.validModelId(model)) return false;
+            SharedPreferences.Editor editor = prefs().edit();
+            editor.putString(PREF_PROVIDER, provider);
+            storeKey(editor, PREF_KEY, gemini);
+            storeKey(editor, PREF_XAI, xai);
+            storeKey(editor, PREF_GROQ, groq);
+            storeKey(editor, PREF_OPENROUTER, openrouter);
+            editor.putString(PREF_OPENROUTER_MODEL, model);
+            editor.apply();
+            return true;
+        } catch (JSONException error) {
+            return false;
+        }
+    }
+
+    private static void storeKey(SharedPreferences.Editor editor, String name, String key) {
+        String trimmed = key == null ? "" : key.trim();
+        if (trimmed.isEmpty()) editor.remove(name);
+        else editor.putString(name, trimmed);
     }
 
     private void toast(String message) {
@@ -663,18 +735,13 @@ public class MainActivity extends Activity {
 
     private class ReceiptSettings {
         @JavascriptInterface
-        public boolean saveKey(String key) {
-            return MainActivity.this.saveKey(key);
+        public String getConfig() {
+            return getConfigJson();
         }
 
         @JavascriptInterface
-        public boolean hasKey() {
-            return MainActivity.this.hasKey();
-        }
-
-        @JavascriptInterface
-        public String getKey() {
-            return MainActivity.this.getKey();
+        public boolean saveConfig(String json) {
+            return MainActivity.this.saveConfig(json);
         }
     }
 }

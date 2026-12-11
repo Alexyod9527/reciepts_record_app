@@ -124,6 +124,9 @@ public class LedgerV3Test {
         assertEquals(GeminiClient.Kind.BAD_KEY, GeminiClient.classifyHttp(401, "API key not valid"));
         assertEquals(GeminiClient.Kind.QUOTA, GeminiClient.classifyHttp(429, "{\"error\":{\"status\":\"RESOURCE_EXHAUSTED\"}}"));
         assertEquals(GeminiClient.Kind.FAILED, GeminiClient.classifyHttp(500, "unavailable"));
+        assertEquals(GeminiClient.Kind.BAD_KEY, GeminiClient.classifyHttp(401, "{\"error\":{\"code\":\"invalid_api_key\"}}"));
+        assertEquals(GeminiClient.Kind.QUOTA, GeminiClient.classifyHttp(402, "insufficient credits"));
+        assertEquals(GeminiClient.Kind.QUOTA, GeminiClient.classifyHttp(429, "rate_limit_exceeded"));
         assertEquals(GeminiClient.MODEL, "gemini-3.5-flash-lite");
     }
 
@@ -138,6 +141,107 @@ public class LedgerV3Test {
         assertEquals("abc", body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(1).getJSONObject("inlineData").getString("data"));
         assertEquals("日期", body.getJSONObject("generationConfig").getJSONObject("responseJsonSchema").getJSONArray("propertyOrdering").getString(0));
         assertTrue(body.getJSONArray("contents").getJSONObject(0).getJSONArray("parts").getJSONObject(0).getString("text").contains("總收費"));
+    }
+
+    @Test
+    public void geminiStaysDefaultAndOtherProvidersUseStructuredVisionModels() throws Exception {
+        ReceiptSchema schema = load();
+        assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize(null));
+        assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize("something-else"));
+        assertEquals(VisionClient.PROVIDER_XAI, VisionClient.normalize("Grok"));
+        assertEquals("Gemini", VisionClient.label("gemini"));
+        assertEquals("Grok（xAI）", VisionClient.label("xai"));
+        assertEquals(GeminiClient.MODEL, VisionClient.modelFor("gemini", "ignored"));
+        assertEquals("grok-4.7", VisionClient.XAI_MODEL);
+        assertEquals("qwen/qwen3.8-27b", VisionClient.GROQ_MODEL);
+        assertEquals("nvidia/nemotron-3.5-super-vl:free", VisionClient.OPENROUTER_DEFAULT_MODEL);
+        assertTrue(VisionClient.validModelId(VisionClient.OPENROUTER_DEFAULT_MODEL));
+        assertFalse(VisionClient.validModelId("bad model"));
+        assertFalse(VisionClient.acceptableApiKey("short"));
+        assertFalse(VisionClient.acceptableApiKey("has a space inside"));
+        assertTrue(VisionClient.storableApiKey(""));
+        assertTrue(VisionClient.acceptableApiKey("device-key-123456"));
+
+        JSONObject xai = VisionClient.buildChatRequest("xai", null, "abc", schema);
+        assertEquals(VisionClient.XAI_MODEL, xai.getString("model"));
+        assertEquals("low", xai.getString("reasoning_effort"));
+        assertChatCarriesSchema(xai);
+        JSONObject groq = VisionClient.buildChatRequest("groq", "other", "abc", schema);
+        assertEquals(VisionClient.GROQ_MODEL, groq.getString("model"));
+        assertEquals("none", groq.getString("reasoning_effort"));
+        assertChatCarriesSchema(groq);
+        JSONObject router = VisionClient.buildChatRequest("openrouter", "", "abc", schema);
+        assertEquals(VisionClient.OPENROUTER_DEFAULT_MODEL, router.getString("model"));
+        assertTrue(router.getJSONObject("provider").getBoolean("require_parameters"));
+        assertChatCarriesSchema(router);
+        JSONObject custom = VisionClient.buildChatRequest("openrouter", "google/gemma-4-31b-it:free", "abc", schema);
+        assertEquals("google/gemma-4-31b-it:free", custom.getString("model"));
+        String raw = xai.toString() + groq.toString() + router.toString();
+        assertFalse(raw.contains("device-key-123456"));
+        assertFalse(raw.toLowerCase().contains("authorization"));
+        assertFalse(raw.toLowerCase().contains("gogo"));
+
+        String text = VisionClient.extractChatText("""
+                {"choices":[{"message":{"content":"{\\"日期\\":\\"2026-10-02\\",\\"上貨點\\":\\"觀塘\\"}"}}]}
+                """);
+        ReceiptSchema.Projection projection = schema.project(text);
+        assertEquals("2026-10-02", projection.values.getString("日期"));
+        assertEquals("觀塘", projection.values.getString("上貨點"));
+        GeminiClient.Result missing = VisionClient.read("groq", "", null, "abc", schema);
+        assertEquals(GeminiClient.Kind.BAD_KEY, missing.kind);
+        GeminiClient.Result badModel = VisionClient.read("openrouter", "device-key-123456", "not a model", "abc", schema);
+        assertEquals(GeminiClient.Kind.FAILED, badModel.kind);
+        assertEquals(VisionClient.MSG_MODEL, badModel.message);
+    }
+
+    @Test
+    public void pageStartsOnPdfAndKeepsSettingsInTheDrawer() throws Exception {
+        String html = new String(Files.readAllBytes(page("src/main/assets/receipt-ledger.html")), StandardCharsets.UTF_8);
+        int select = html.indexOf("id=\"exportFormat\"");
+        int end = html.indexOf("</select>", select);
+        String block = html.substring(select, end);
+        assertTrue(block.indexOf("value=\"pdf\"") >= 0);
+        assertTrue(block.indexOf("value=\"pdf\"") < block.indexOf("value=\"xlsx\""));
+        assertTrue(block.contains("selected"));
+        int main = html.indexOf("<main>");
+        int mainEnd = html.indexOf("</main>", main);
+        String drawer = html.substring(0, main);
+        String screen = html.substring(main, mainEnd);
+        assertTrue(drawer.contains("id=\"sideDrawer\""));
+        assertTrue(drawer.contains("使用說明"));
+        assertTrue(drawer.contains("id=\"providerSelect\""));
+        assertTrue(drawer.contains("免費模型名單會變"));
+        assertTrue(drawer.contains(VisionClient.OPENROUTER_DEFAULT_MODEL));
+        assertTrue(html.contains(VisionClient.XAI_MODEL));
+        assertTrue(html.contains(VisionClient.GROQ_MODEL));
+        assertTrue(screen.contains(">PDF<"));
+        assertFalse(screen.contains("使用說明"));
+        assertFalse(screen.contains("API 金鑰"));
+        assertFalse(html.toLowerCase().contains("gogo"));
+        String bootstrap = new String(Files.readAllBytes(page("src/main/assets/gemini-bootstrap.js")), StandardCharsets.UTF_8);
+        assertTrue(bootstrap.contains("openSideDrawer"));
+        assertFalse(bootstrap.contains("keySettings"));
+        assertFalse(bootstrap.toLowerCase().contains("gogo"));
+        assertFalse(bootstrap.contains("AIza"));
+    }
+
+    private static void assertChatCarriesSchema(JSONObject body) throws Exception {
+        assertEquals("json_schema", body.getJSONObject("response_format").getString("type"));
+        JSONObject schema = body.getJSONObject("response_format").getJSONObject("json_schema");
+        assertEquals("receipt_fields", schema.getString("name"));
+        assertTrue(schema.getBoolean("strict"));
+        assertEquals("日期", schema.getJSONObject("schema").getJSONArray("required").getString(0));
+        assertFalse(schema.getJSONObject("schema").has("propertyOrdering"));
+        JSONArray content = body.getJSONArray("messages").getJSONObject(0).getJSONArray("content");
+        assertEquals("text", content.getJSONObject(0).getString("type"));
+        assertTrue(content.getJSONObject(0).getString("text").contains("總收費"));
+        assertEquals("data:image/jpeg;base64,abc", content.getJSONObject(1).getJSONObject("image_url").getString("url"));
+    }
+
+    private static Path page(String relative) {
+        Path direct = Path.of(relative);
+        if (Files.exists(direct)) return direct;
+        return Path.of("android", "v3", relative);
     }
 
     private static ReceiptSchema load() throws Exception {
