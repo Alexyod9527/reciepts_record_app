@@ -27,17 +27,83 @@
     color: var(--ink);
     line-height: 1.45;
     padding-bottom: 96px;
+    overflow-x: hidden;
   }
   header {
     position: sticky;
     top: 0;
     z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
     background: #c2410c;
     color: #fff;
     padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
   }
   header h1 { margin: 0; font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
-  header p { margin: 2px 0 0; font-size: .85rem; opacity: .9; }
+  header .menu-btn {
+    width: auto;
+    flex: 0 0 auto;
+    min-height: 44px;
+    min-width: 44px;
+    background: transparent;
+    color: #fff;
+    border: 1px solid rgba(255,255,255,.75);
+  }
+  #drawerBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    background: rgba(28,25,23,.45);
+  }
+  #drawerBackdrop[hidden] { display: none; }
+  #sideDrawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 30;
+    width: min(360px, 88vw);
+    display: flex;
+    flex-direction: column;
+    background: var(--card);
+    color: var(--ink);
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    box-shadow: none;
+    pointer-events: none;
+    padding-top: env(safe-area-inset-top);
+  }
+  #sideDrawer.open {
+    transform: translateX(0);
+    pointer-events: auto;
+    box-shadow: 8px 0 24px rgba(0,0,0,.18);
+  }
+  .drawer-scroll {
+    overflow: auto;
+    flex: 1;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+    -webkit-overflow-scrolling: touch;
+  }
+  .drawer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    background: var(--card);
+    padding-bottom: 8px;
+    z-index: 1;
+  }
+  .drawer-top strong { font-size: 1.05rem; }
+  #sideDrawer h2 { margin: 16px 0 8px; font-size: 1.05rem; scroll-margin-top: 56px; }
+  #sideDrawer ol { margin: 0; padding-left: 1.2em; }
+  #sideDrawer li { margin: 0 0 8px; }
+  #sideDrawer button { min-height: 44px; }
+  #sideDrawer .key-field { margin-top: 10px; }
+  #sideDrawer .key-field.active label { color: var(--accent); font-weight: 700; }
+  #openrouterModelWrap[hidden] { display: none; }
   main { max-width: 760px; margin: 0 auto; padding: 14px 12px 24px; }
   .totals {
     display: grid;
@@ -236,9 +302,68 @@
 </head>
 <body>
 <header>
+  <button type="button" class="menu-btn" id="menuBtn" aria-controls="sideDrawer" aria-expanded="false">選單</button>
   <h1>收據記帳</h1>
-  <p>紀錄只留喺呢部機。匯出唔使上網。</p>
 </header>
+<aside id="sideDrawer" aria-hidden="true" aria-label="設定同使用說明">
+  <div class="drawer-scroll">
+    <div class="drawer-top">
+      <strong>選單</strong>
+      <button type="button" id="closeDrawer" class="ghost">關閉</button>
+    </div>
+    <h2>使用說明</h2>
+    <ol>
+      <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。</li>
+      <li>喺下面揀讀取服務。Gemini、Grok（xAI）、Groq 同 OpenRouter 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。</li>
+      <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
+      <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
+      <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟呢度檢查金鑰同服務。</li>
+    </ol>
+    <h2 id="settingsHeading">設定</h2>
+    <label for="providerSelect">讀取服務</label>
+    <select id="providerSelect">
+      <option value="gemini" selected>Gemini（預設）</option>
+      <option value="xai">Grok（xAI）</option>
+      <option value="groq">Groq</option>
+      <option value="openrouter">OpenRouter</option>
+    </select>
+    <p class="hint" id="modelHint">預設模型：gemini-3.5-flash-lite</p>
+    <div class="key-field active" data-provider-key="gemini">
+      <label for="keyGemini">Gemini API 金鑰</label>
+      <input id="keyGemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Gemini 金鑰">
+    </div>
+    <div class="key-field" data-provider-key="xai">
+      <label for="keyXai">Grok（xAI）API 金鑰</label>
+      <input id="keyXai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 xAI 金鑰">
+    </div>
+    <div class="key-field" data-provider-key="groq">
+      <label for="keyGroq">Groq API 金鑰</label>
+      <input id="keyGroq" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Groq 金鑰">
+    </div>
+    <div class="key-field" data-provider-key="openrouter">
+      <label for="keyOpenrouter">OpenRouter API 金鑰</label>
+      <input id="keyOpenrouter" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 OpenRouter 金鑰">
+    </div>
+    <div id="openrouterModelWrap" hidden>
+      <label for="openrouterModel">OpenRouter 模型編號</label>
+      <input id="openrouterModel" list="openrouterModels" value="nvidia/nemotron-3.5-super-vl:free" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <datalist id="openrouterModels">
+        <option value="nvidia/nemotron-3.5-super-vl:free"></option>
+        <option value="google/gemma-4-26b-a4b-it:free"></option>
+        <option value="google/gemma-4-31b-it:free"></option>
+        <option value="meta/muse-ember-1.1:free"></option>
+      </datalist>
+      <p class="hint">預設係而家可以免費、又接受圖片嘅模型。免費模型名單會變，如果讀唔到，可以改揀或者自己填另一個接受圖片嘅模型編號。</p>
+    </div>
+    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。撳「儲存設定」之後先會用新選擇。</p>
+    <div class="row-actions">
+      <button type="button" id="toggleKeys" class="ghost">顯示金鑰</button>
+      <button type="button" id="saveSettings" class="primary">儲存設定</button>
+      <button type="button" id="closeDrawerBottom" class="ghost">關閉</button>
+    </div>
+  </div>
+</aside>
+<div id="drawerBackdrop" hidden></div>
 <main>
   <section class="totals" aria-label="合計">
     <div class="stat"><span>車費</span><strong id="sumFare">$0</strong></div>
@@ -263,10 +388,10 @@
       <div class="export-bar">
         <label for="exportFormat">匯出格式</label>
         <select id="exportFormat" aria-label="匯出格式">
+          <option value="pdf" selected>PDF</option>
           <option value="xlsx">Excel</option>
           <option value="csv">CSV</option>
           <option value="json">JSON 備份</option>
-          <option value="pdf">PDF</option>
         </select>
         <button type="button" id="exportGo" class="primary">匯出</button>
       </div>
@@ -1247,6 +1372,159 @@
     var file = ev.target.files && ev.target.files[0];
     if (file) importFile(file);
     ev.target.value = "";
+  });
+
+  var PROVIDER_MODELS = {
+    gemini: "gemini-3.5-flash-lite",
+    xai: "grok-4.7",
+    groq: "qwen/qwen3.8-27b"
+  };
+  var OPENROUTER_DEFAULT = "nvidia/nemotron-3.5-super-vl:free";
+
+  function settingsApi() {
+    return window.ReceiptSettings || null;
+  }
+
+  function readConfig() {
+    var fallback = {
+      provider: "gemini",
+      openrouterModel: OPENROUTER_DEFAULT,
+      keys: { gemini: "", xai: "", groq: "", openrouter: "" }
+    };
+    var api = settingsApi();
+    if (!api || !api.getConfig) return fallback;
+    try {
+      var parsed = JSON.parse(api.getConfig() || "{}");
+      return {
+        provider: parsed.provider || "gemini",
+        openrouterModel: parsed.openrouterModel || OPENROUTER_DEFAULT,
+        keys: {
+          gemini: parsed.keys && parsed.keys.gemini ? parsed.keys.gemini : "",
+          xai: parsed.keys && parsed.keys.xai ? parsed.keys.xai : "",
+          groq: parsed.keys && parsed.keys.groq ? parsed.keys.groq : "",
+          openrouter: parsed.keys && parsed.keys.openrouter ? parsed.keys.openrouter : ""
+        }
+      };
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  function applyProviderUi() {
+    var provider = document.getElementById("providerSelect").value;
+    var fields = document.querySelectorAll("[data-provider-key]");
+    for (var i = 0; i < fields.length; i++) {
+      fields[i].classList.toggle("active", fields[i].getAttribute("data-provider-key") === provider);
+    }
+    var wrap = document.getElementById("openrouterModelWrap");
+    var hint = document.getElementById("modelHint");
+    if (provider === "openrouter") {
+      wrap.hidden = false;
+      hint.textContent = "OpenRouter 可以自己揀或者填模型編號。";
+    } else {
+      wrap.hidden = true;
+      hint.textContent = "預設模型：" + (PROVIDER_MODELS[provider] || "");
+    }
+  }
+
+  function fillSettingsForm() {
+    var config = readConfig();
+    var provider = document.getElementById("providerSelect");
+    provider.value = config.provider;
+    if (provider.value !== config.provider) provider.value = "gemini";
+    document.getElementById("keyGemini").value = config.keys.gemini;
+    document.getElementById("keyXai").value = config.keys.xai;
+    document.getElementById("keyGroq").value = config.keys.groq;
+    document.getElementById("keyOpenrouter").value = config.keys.openrouter;
+    document.getElementById("openrouterModel").value = config.openrouterModel || OPENROUTER_DEFAULT;
+    applyProviderUi();
+  }
+
+  function openDrawer(target) {
+    var drawer = document.getElementById("sideDrawer");
+    var backdrop = document.getElementById("drawerBackdrop");
+    var menu = document.getElementById("menuBtn");
+    if (!drawer) return;
+    ["keyGemini", "keyXai", "keyGroq", "keyOpenrouter"].forEach(function (id) {
+      var input = document.getElementById(id);
+      if (input) input.type = "password";
+    });
+    var toggle = document.getElementById("toggleKeys");
+    if (toggle) {
+      toggle.setAttribute("data-shown", "0");
+      toggle.textContent = "顯示金鑰";
+    }
+    fillSettingsForm();
+    drawer.classList.add("open");
+    if (backdrop) backdrop.hidden = false;
+    if (menu) menu.setAttribute("aria-expanded", "true");
+    drawer.setAttribute("aria-hidden", "false");
+    if (target === "settings") {
+      var heading = document.getElementById("settingsHeading");
+      if (heading && heading.scrollIntoView) heading.scrollIntoView();
+    }
+    var close = document.getElementById("closeDrawer");
+    if (close && close.focus) close.focus();
+  }
+
+  function closeDrawer() {
+    var drawer = document.getElementById("sideDrawer");
+    if (!drawer || !drawer.classList.contains("open")) return false;
+    drawer.classList.remove("open");
+    var backdrop = document.getElementById("drawerBackdrop");
+    if (backdrop) backdrop.hidden = true;
+    var menu = document.getElementById("menuBtn");
+    if (menu) menu.setAttribute("aria-expanded", "false");
+    drawer.setAttribute("aria-hidden", "true");
+    return true;
+  }
+
+  window.openSideDrawer = function (target) { openDrawer(target); };
+  window.closeSideDrawer = function () { return closeDrawer(); };
+  window.openKeySettings = function () { openDrawer("settings"); };
+
+  document.getElementById("menuBtn").addEventListener("click", function () { openDrawer(); });
+  document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
+  document.getElementById("closeDrawerBottom").addEventListener("click", closeDrawer);
+  document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+  document.getElementById("providerSelect").addEventListener("change", applyProviderUi);
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") closeDrawer();
+  });
+  document.getElementById("toggleKeys").addEventListener("click", function (event) {
+    var button = event.currentTarget;
+    var show = button.getAttribute("data-shown") !== "1";
+    ["keyGemini", "keyXai", "keyGroq", "keyOpenrouter"].forEach(function (id) {
+      document.getElementById(id).type = show ? "text" : "password";
+    });
+    button.setAttribute("data-shown", show ? "1" : "0");
+    button.textContent = show ? "隱藏金鑰" : "顯示金鑰";
+  });
+  document.getElementById("saveSettings").addEventListener("click", function () {
+    var hint = document.getElementById("settingsHint");
+    var api = settingsApi();
+    if (!api || !api.saveConfig) {
+      hint.textContent = "呢度只可以喺手機 app 入面儲存金鑰。";
+      return;
+    }
+    var payload = {
+      provider: document.getElementById("providerSelect").value,
+      openrouterModel: document.getElementById("openrouterModel").value.trim(),
+      keys: {
+        gemini: document.getElementById("keyGemini").value.trim(),
+        xai: document.getElementById("keyXai").value.trim(),
+        groq: document.getElementById("keyGroq").value.trim(),
+        openrouter: document.getElementById("keyOpenrouter").value.trim()
+      }
+    };
+    if (!api.saveConfig(JSON.stringify(payload))) {
+      hint.textContent = "儲存失敗。金鑰唔可以有空格，OpenRouter 模型編號只可以有英文、數字、點、斜線、冒號同橫線。";
+      return;
+    }
+    var selected = payload.keys[payload.provider] || "";
+    hint.textContent = selected
+      ? "已儲存在呢部機。金鑰唔會寫入匯出檔或者安裝檔。"
+      : "已儲存其他資料。讀取收據之前，要先貼上而家所選服務嘅 API 金鑰。";
   });
 
   load();

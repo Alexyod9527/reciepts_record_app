@@ -13,8 +13,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Receipt columns live in the schema file. Gemini is asked for those keys,
- * and the page fills each form control by matching the key to its label.
+ * Receipt columns live in the schema file. The selected reader is asked for
+ * those keys, and the page fills each form control by matching the key to its label.
  */
 public final class ReceiptSchema {
     public static final class Field {
@@ -137,6 +137,13 @@ public final class ReceiptSchema {
         } catch (JSONException error) {
             throw new IllegalStateException(error);
         }
+    }
+
+    /** Same fields as {@link #responseSchema()} without Gemini-only keywords. */
+    public JSONObject openAiSchema() {
+        JSONObject schema = responseSchema();
+        schema.remove("propertyOrdering");
+        return schema;
     }
 
     public Projection project(String modelText) {
