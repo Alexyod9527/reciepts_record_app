@@ -217,14 +217,14 @@ public final class ReceiptSchema {
     static String normalizeDate(String raw) {
         String text = normalizeWidth(raw).trim();
         if (text.isEmpty()) return "";
-        Matcher iso = Pattern.compile("(20\\d{2})\\s*[-/.年]\\s*(\\d{1,2})\\s*[-/.月]\\s*(\\d{1,2})").matcher(text);
-        if (iso.find()) {
-            String formatted = setDate(iso.group(1), iso.group(2), iso.group(3));
-            if (formatted != null) return formatted;
-        }
         Matcher boxes = Pattern.compile("日\\s*(\\d{1,2})\\s*月\\s*(\\d{1,2})\\s*年\\s*(20\\d{2})").matcher(text);
         if (boxes.find()) {
             String formatted = setDate(boxes.group(3), boxes.group(2), boxes.group(1));
+            if (formatted != null) return formatted;
+        }
+        Matcher iso = Pattern.compile("(20\\d{2})\\s*[-/.年]\\s*(\\d{1,2})\\s*[-/.月]\\s*(\\d{1,2})").matcher(text);
+        if (iso.find()) {
+            String formatted = setDate(iso.group(1), iso.group(2), iso.group(3));
             if (formatted != null) return formatted;
         }
         return "";

@@ -3,6 +3,11 @@ const fs = require("fs");
 const path = require("path");
 const pdf = require("../../main/assets/pdf-table.js");
 const fill = require("../../main/assets/gemini-bootstrap.js");
+const dates = require("../../main/assets/date-format.js");
+assert.strictEqual(dates.toDisplay("2026-10-02"), "02/10/2026");
+assert.strictEqual(dates.toIso("02/10/2026"), "2026-10-02");
+assert.strictEqual(dates.toIso("2/10/2026"), "2026-10-02");
+assert.notStrictEqual(dates.toDisplay("2026-10-02"), "10/02/2026");
 
 function measure(text, fontSize) {
   return Array.from(String(text || "")).length * fontSize;
@@ -39,16 +44,18 @@ const sample = [
   }
 ];
 
-assert.strictEqual(pdf.formatPdfDate("2026-12-11"), "2026年12月11日");
-assert.strictEqual(pdf.formatPdfDate(46367), "2026年12月11日");
-assert.strictEqual(pdf.formatPdfDate("46367"), "2026年12月11日");
+assert.strictEqual(pdf.formatPdfDate("2026-12-11"), "11/12/2026");
+assert.strictEqual(pdf.formatPdfDate("2026-10-02"), "02/10/2026");
+assert.notStrictEqual(pdf.formatPdfDate("2026-10-02"), "10/02/2026");
+assert.strictEqual(pdf.formatPdfDate(46367), "11/12/2026");
+assert.strictEqual(pdf.formatPdfDate("46367"), "11/12/2026");
 assert.notStrictEqual(pdf.formatPdfDate("2026-12-11"), "46367");
 assert.notStrictEqual(pdf.formatPdfDate(46367), "46367");
 
 const model = pdf.tableFromEntries(sample);
 assert.deepStrictEqual(model.headers, pdf.HEADERS);
-assert.strictEqual(model.rows[0][0], "2026年12月11日");
-assert.strictEqual(model.rows[1][0], "2026年12月11日");
+assert.strictEqual(model.rows[0][0], "11/12/2026");
+assert.strictEqual(model.rows[1][0], "11/12/2026");
 assert.ok(!JSON.stringify(model.rows).includes("46367"));
 assert.strictEqual(model.rows[0][6], "550");
 assert.strictEqual(model.rows[0][8], "41");
@@ -108,7 +115,7 @@ assert.ok(start > 0);
 assert.strictEqual(bytes[start + 1], 0xd8);
 
 const labels = [
-  ["日期", "fDate", true],
+  ["日期（日/月/年）", "fDate", true],
   ["開始時間（24 小時制）", "fStart", true],
   ["結束時間（24 小時制）", "fEnd", true],
   ["上貨點", "fPickup", true],
@@ -141,6 +148,8 @@ assert.ok(!html.includes('id="exportXlsx"'));
 assert.ok(!html.includes('id="exportCsv"'));
 assert.ok(!html.includes('id="exportBackup"'));
 assert.ok(html.includes("excelDateSerial"));
+assert.ok(!html.includes('type="date"'));
+assert.ok(html.includes("02/10/2026"));
 assert.ok(html.includes('var STORAGE_KEY = "receipt-ledger-v1"'));
 assert.ok(!/gogo/i.test(html + bootstrap));
 
