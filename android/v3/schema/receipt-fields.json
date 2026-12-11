@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "receipt-fields",
+  "title": "收據欄位",
+  "description": "從收據相片讀取的欄位。回傳一個 JSON 物件，key 必須同 properties 的名稱完全一樣，並依照 x-fieldOrder。睇唔到、劃掉或者表格沒有的欄位用空字串。不要加其他 key。",
+  "type": "object",
+  "additionalProperties": false,
+  "x-fieldOrder": [
+    "日期",
+    "開始時間",
+    "結束時間",
+    "上貨點",
+    "落貨點",
+    "備註",
+    "車費",
+    "隧道費",
+    "停車場費",
+    "其他費用",
+    "總收費"
+  ],
+  "properties": {
+    "日期": {
+      "type": "string",
+      "description": "收據上的日期，格式 YYYY-MM-DD。對應表格欄位「日期」。睇唔到就用空字串。",
+      "x-kind": "date"
+    },
+    "開始時間": {
+      "type": "string",
+      "description": "行程開始時間，24 小時制 HH:MM。對應表格欄位「開始時間」。睇唔到就用空字串。",
+      "x-kind": "time"
+    },
+    "結束時間": {
+      "type": "string",
+      "description": "行程結束時間，24 小時制 HH:MM。對應表格欄位「結束時間」。睇唔到就用空字串。",
+      "x-kind": "time"
+    },
+    "上貨點": {
+      "type": "string",
+      "description": "上貨地點。對應表格欄位「上貨點」。只填地點，不要填標題。睇唔到就用空字串。",
+      "x-kind": "text"
+    },
+    "落貨點": {
+      "type": "string",
+      "description": "落貨地點。對應表格欄位「落貨點」。睇唔到就用空字串。",
+      "x-kind": "text"
+    },
+    "備註": {
+      "type": "string",
+      "description": "收據上的備註。對應表格欄位「備註」。沒有備註，或者只係廣告、熱線、網址，就用空字串。",
+      "x-kind": "text"
+    },
+    "車費": {
+      "type": "string",
+      "description": "車費，只填數字，不要貨幣符號或「蚊」。劃掉的金額當沒有，用空字串。對應表格欄位「車費」。",
+      "x-kind": "money"
+    },
+    "隧道費": {
+      "type": "string",
+      "description": "隧道費，只填數字，不要貨幣符號或「蚊」。劃掉的金額當沒有，用空字串。對應表格欄位「隧道費」。",
+      "x-kind": "money"
+    },
+    "停車場費": {
+      "type": "string",
+      "description": "停車場費，只填數字，不要貨幣符號或「蚊」。劃掉的金額當沒有，用空字串。對應表格欄位「停車場費」。",
+      "x-kind": "money"
+    },
+    "其他費用": {
+      "type": "string",
+      "description": "其他費用，只填數字，不要貨幣符號或「蚊」。劃掉的金額當沒有，用空字串。對應表格欄位「其他費用」。",
+      "x-kind": "money"
+    },
+    "總收費": {
+      "type": "string",
+      "description": "收據上寫明的總收費，只填數字，不要貨幣符號或「蚊」。這是收據印咗的總數，用來核對，不要自己把各項費用加總後填上，除非收據上有寫。睇唔到就用空字串。對應表格欄位「總收費」。",
+      "x-kind": "money"
+    }
+  },
+  "required": [
+    "日期",
+    "開始時間",
+    "結束時間",
+    "上貨點",
+    "落貨點",
+    "備註",
+    "車費",
+    "隧道費",
+    "停車場費",
+    "其他費用",
+    "總收費"
+  ]
+}
