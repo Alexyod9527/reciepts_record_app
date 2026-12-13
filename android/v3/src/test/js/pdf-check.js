@@ -157,10 +157,13 @@ assert.ok(drawerHtml.includes('id="sideDrawer"'));
 assert.ok(drawerHtml.includes("使用說明"));
 assert.ok(drawerHtml.includes('value="hkust"'));
 assert.ok(drawerHtml.includes('id="hkustModel"'));
-assert.ok(drawerHtml.includes('type="range"'));
-assert.ok(drawerHtml.includes("gemini-2.5-flash"));
-assert.ok(drawerHtml.includes("gpt-4o"));
-assert.ok(drawerHtml.includes("qwen/qwen3.8-max"));
+assert.ok(!drawerHtml.includes('type="range"'));
+assert.ok(!html.includes("滑桿"));
+const modelBlock = drawerHtml.match(/<select id="hkustModel"[\s\S]*?<\/select>/);
+assert.ok(modelBlock);
+const modelValues = [...modelBlock[0].matchAll(/<option value="([^"]+)"([^>]*)>/g)];
+assert.deepStrictEqual(modelValues.map((item) => item[1]), ["gemini-2.5-flash", "gpt-4o", "qwen/qwen3.8-max"]);
+assert.ok(modelValues[0][2].includes("selected"));
 const providerBlock = drawerHtml.match(/<select id="providerSelect"[\s\S]*?<\/select>/);
 assert.ok(providerBlock);
 assert.deepStrictEqual(

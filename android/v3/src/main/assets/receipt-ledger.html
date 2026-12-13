@@ -105,53 +105,7 @@
   #sideDrawer .key-field.active label { color: var(--accent); font-weight: 700; }
   #hkustModelWrap[hidden] { display: none; }
   #hkustModelWrap { margin-top: 12px; }
-  #sideDrawer input[type="range"] {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 100%;
-    height: 44px;
-    margin: 4px 0 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    accent-color: var(--accent);
-  }
-  #hkustModel::-webkit-slider-runnable-track {
-    height: 6px;
-    border-radius: 999px;
-    background:
-      linear-gradient(#c2410c, #c2410c) left 50% / 4px 16px no-repeat,
-      linear-gradient(#c2410c, #c2410c) center 50% / 4px 16px no-repeat,
-      linear-gradient(#c2410c, #c2410c) right 50% / 4px 16px no-repeat,
-      #e7e0d6;
-  }
-  #hkustModel::-webkit-slider-thumb {
-    -webkit-appearance: none;
-    appearance: none;
-    width: 28px;
-    height: 28px;
-    margin-top: -11px;
-    border-radius: 50%;
-    background: #c2410c;
-    border: 3px solid #fff;
-    box-shadow: 0 1px 4px rgba(28,25,23,.35);
-  }
-  .model-stops {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    gap: 6px;
-    margin-top: 2px;
-  }
-  .model-stops span {
-    font-size: .72rem;
-    line-height: 1.3;
-    color: var(--muted);
-    overflow-wrap: anywhere;
-  }
-  .model-stops span:nth-child(1) { text-align: left; }
-  .model-stops span:nth-child(2) { text-align: center; }
-  .model-stops span:nth-child(3) { text-align: right; }
-  .model-stops span.selected { color: var(--accent); font-weight: 700; }
+  #hkustModel { min-height: 44px; }
   main { max-width: 760px; margin: 0 auto; padding: 14px 12px 24px; }
   .totals {
     display: grid;
@@ -362,7 +316,7 @@
     <h2>使用說明</h2>
     <ol>
       <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。</li>
-      <li>喺下面揀讀取服務。Gemini、Grok（xAI）同 HKUST Generative AI 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。揀咗 HKUST 之後，用滑桿揀模型，預設係 gemini-2.5-flash。</li>
+      <li>喺下面揀讀取服務。Gemini、Grok（xAI）同 HKUST Generative AI 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。揀咗 HKUST 之後，用下拉選單揀模型，預設係 gemini-2.5-flash。</li>
       <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
       <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
       <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟呢度檢查金鑰同服務。</li>
@@ -377,13 +331,11 @@
     <p class="hint" id="modelHint">預設模型：gemini-3.5-flash-lite</p>
     <div id="hkustModelWrap" hidden>
       <label for="hkustModel">HKUST 模型</label>
-      <input id="hkustModel" type="range" min="0" max="2" step="1" value="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="gemini-2.5-flash">
-      <div class="model-stops" id="hkustModelStops">
-        <span data-stop="0">gemini-2.5-flash</span>
-        <span data-stop="1">gpt-4o</span>
-        <span data-stop="2">qwen/qwen3.8-max</span>
-      </div>
-      <p class="hint" id="hkustModelCaption">而家選擇：gemini-2.5-flash</p>
+      <select id="hkustModel">
+        <option value="gemini-2.5-flash" selected>gemini-2.5-flash</option>
+        <option value="gpt-4o">gpt-4o</option>
+        <option value="qwen/qwen3.8-max">qwen/qwen3.8-max</option>
+      </select>
     </div>
     <div class="key-field active" data-provider-key="gemini">
       <label for="keyGemini">Gemini API 金鑰</label>
@@ -397,7 +349,7 @@
       <label for="keyHkust">HKUST API 金鑰</label>
       <input id="keyHkust" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 HKUST 金鑰">
     </div>
-    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。揀 HKUST 時用滑桿揀模型。撳「儲存設定」之後先會用新選擇。</p>
+    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。揀 HKUST 時用下拉選單揀模型。撳「儲存設定」之後先會用新選擇。</p>
     <div class="row-actions">
       <button type="button" id="toggleKeys" class="ghost">顯示金鑰</button>
       <button type="button" id="saveSettings" class="primary">儲存設定</button>
@@ -1457,21 +1409,10 @@
     }
   }
 
-  function applyHkustSlider() {
-    var slider = document.getElementById("hkustModel");
-    var index = Number(slider.value);
-    if (!isFinite(index)) index = 0;
-    index = Math.max(0, Math.min(HKUST_MODELS.length - 1, Math.round(index)));
-    slider.value = String(index);
-    var name = HKUST_MODELS[index];
-    slider.setAttribute("aria-valuenow", String(index));
-    slider.setAttribute("aria-valuetext", name);
-    var stops = document.querySelectorAll("#hkustModelStops span");
-    for (var i = 0; i < stops.length; i++) {
-      stops[i].classList.toggle("selected", i === index);
-    }
-    var caption = document.getElementById("hkustModelCaption");
-    if (caption) caption.textContent = "而家選擇：" + name;
+  function selectedHkustModel() {
+    var select = document.getElementById("hkustModel");
+    var name = HKUST_MODELS[hkustIndex(select.value)];
+    if (select.value !== name) select.value = name;
     return name;
   }
 
@@ -1489,7 +1430,7 @@
     var hint = document.getElementById("modelHint");
     if (provider === "hkust") {
       wrap.hidden = false;
-      hint.textContent = "HKUST 模型：" + applyHkustSlider();
+      hint.textContent = "HKUST 模型：" + selectedHkustModel();
     } else {
       wrap.hidden = true;
       hint.textContent = "預設模型：" + (PROVIDER_MODELS[provider] || "");
@@ -1504,7 +1445,9 @@
     document.getElementById("keyGemini").value = config.keys.gemini;
     document.getElementById("keyXai").value = config.keys.xai;
     document.getElementById("keyHkust").value = config.keys.hkust;
-    document.getElementById("hkustModel").value = String(hkustIndex(config.hkustModel));
+    var modelSelect = document.getElementById("hkustModel");
+    modelSelect.value = config.hkustModel;
+    if (modelSelect.value !== config.hkustModel) modelSelect.value = HKUST_MODELS[0];
     applyProviderUi();
   }
 
@@ -1556,8 +1499,8 @@
   document.getElementById("closeDrawerBottom").addEventListener("click", closeDrawer);
   document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
   document.getElementById("providerSelect").addEventListener("change", applyProviderUi);
-  document.getElementById("hkustModel").addEventListener("input", function () {
-    var name = applyHkustSlider();
+  document.getElementById("hkustModel").addEventListener("change", function () {
+    var name = selectedHkustModel();
     if (document.getElementById("providerSelect").value === "hkust") {
       document.getElementById("modelHint").textContent = "HKUST 模型：" + name;
     }
@@ -1581,10 +1524,9 @@
       hint.textContent = "呢度只可以喺手機 app 入面儲存金鑰。";
       return;
     }
-    var modelIndex = hkustIndex(HKUST_MODELS[Number(document.getElementById("hkustModel").value)]);
     var payload = {
       provider: document.getElementById("providerSelect").value,
-      hkustModel: HKUST_MODELS[modelIndex],
+      hkustModel: selectedHkustModel(),
       keys: {
         gemini: document.getElementById("keyGemini").value.trim(),
         xai: document.getElementById("keyXai").value.trim(),
