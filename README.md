@@ -1,6 +1,7 @@
 # 收據記帳
-
-離線收據記帳。可以新增同修改行程、逐筆刪除並復原、日期篩選、合計，以及匯出 Excel、CSV 同 JSON 備份。打開時沒有預設單據，資料只留喺呢部機。
+歡迎個人使用。
+離線收據記帳。可以新增同修改行程、逐筆刪除並復原、日期篩選、合計，以及匯出 Excel、CSV 同 JSON 備份。
+可使用api讀取收據（需上網）
 
 ## 下載
 
@@ -10,7 +11,7 @@ Windows 用下面嘅連結會直接下載檔案。
 
 - [下載版本 3.5 Android 安裝檔 receipt-ledger-v3.5.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.5.0/receipt-ledger-v3.5.apk)
 
-直接下載網址：
+下載網址：
 
 - https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.5.0/receipt-ledger-v3.5.apk
 
@@ -19,8 +20,6 @@ Windows 用下面嘅連結會直接下載檔案。
 匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，所有欄同位都會放喺同一頁，日期會顯示成日/月/年，例如 02/10/2026。
 
 人手輸入、本機紀錄同匯出都唔使上網。只有讀取收據先要網絡。
-
-如果已經裝咗較早版本，再裝版本 3.5 會取代原來嘅 app，已有紀錄會保留。
 
 ## 安裝 Android 版
 
