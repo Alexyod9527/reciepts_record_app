@@ -1,0 +1,149 @@
+name: Release v3
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v3.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Require signing secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=()
+          if [ -z "${KEYSTORE_BASE64}" ]; then missing+=("KEYSTORE_BASE64"); fi
+          if [ -z "${KEYSTORE_PASSWORD}" ]; then missing+=("KEYSTORE_PASSWORD"); fi
+          if [ -z "${KEY_ALIAS}" ]; then missing+=("KEY_ALIAS"); fi
+          if [ -z "${KEY_PASSWORD}" ]; then missing+=("KEY_PASSWORD"); fi
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing GitHub Actions secret(s): ${missing[*]}"
+            exit 1
+          fi
+
+      - name: Install Android SDK
+        run: |
+          set -euo pipefail
+          sdk_root="${RUNNER_TEMP}/android-sdk"
+          mkdir -p "${sdk_root}/cmdline-tools"
+          curl -fsSL -o /tmp/cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-13114758_latest.zip
+          unzip -q /tmp/cmdtools.zip -d /tmp/android-cmdtools
+          mv /tmp/android-cmdtools/cmdline-tools "${sdk_root}/cmdline-tools/latest"
+          yes | "${sdk_root}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="${sdk_root}" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_HOME=${sdk_root}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${sdk_root}" >> "${GITHUB_ENV}"
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          keystore="${RUNNER_TEMP}/receipt-ledger-release.jks"
+          printf '%s' "${KEYSTORE_BASE64}" | base64 -d > "${keystore}"
+          if [ ! -s "${keystore}" ]; then
+            echo "::error::KEYSTORE_BASE64 did not decode to a keystore file"
+            exit 1
+          fi
+          echo "RELEASE_KEYSTORE_PATH=${keystore}" >> "${GITHUB_ENV}"
+
+      - name: Build the v3 release APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :v3:assembleRelease --no-daemon
+
+      - name: Verify the signature is not the previous key
+        run: |
+          set -euo pipefail
+          apk="$(find android/v3/build/outputs/apk/release -name '*.apk' -type f | head -1)"
+          if [ -z "${apk}" ]; then
+            echo "::error::Release APK was not produced"
+            exit 1
+          fi
+          apksigner="${ANDROID_SDK_ROOT}/build-tools/35.0.0/apksigner"
+          aapt="${ANDROID_SDK_ROOT}/build-tools/35.0.0/aapt"
+          "${apksigner}" verify --print-certs "${apk}"
+          sha="$("${apksigner}" verify --print-certs "${apk}" | sed -n 's/.*SHA-256 digest: //p' | head -1 | tr -d '[:space:]' | tr 'A-F' 'a-f')"
+          echo "Certificate SHA-256: ${sha}"
+          old="0a991416c24ef6676db12541f8b2711c307fc826f72917f4b8eb06e295d9ec26"
+          if [ -z "${sha}" ]; then
+            echo "::error::The APK has no readable signing certificate"
+            exit 1
+          fi
+          if [ "${sha}" = "${old}" ]; then
+            echo "::error::The APK is signed with the previous certificate ${old}"
+            exit 1
+          fi
+          badging="$("${aapt}" dump badging "${apk}" | head -1)"
+          echo "${badging}"
+          printf '%s\n' "${badging}" | grep -q "versionCode='9'"
+          printf '%s\n' "${badging}" | grep -q "versionName='3.6'"
+          printf '%s\n' "${badging}" | grep -q "name='app.receiptledger'"
+          cp "${apk}" receipt-ledger-v3.6.apk
+
+      - name: Publish GitHub release v3.6.0
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          notes="$(cat <<'EOF'
+版本 3.6 用咗新嘅簽署，唔可以覆蓋安裝版本 3.5 或者更早嘅版本。
+
+請先喺舊 app 匯出 JSON 備份，卸載舊 app，再安裝版本 3.6，然後撳「匯入備份」還原紀錄。
+
+功能同版本 3.5 一樣：Gemini、Grok、HKUST 下拉選單、一格金鑰、讀取中視窗，同「說明」「設定」開關。匯出預設係 PDF。說明入面有 GitHub 連結，會用手機瀏覽器打開。
+
+- receipt-ledger-v3.6.apk
+EOF
+)"
+          if gh release view v3.6.0 >/dev/null 2>&1; then
+            gh release upload v3.6.0 receipt-ledger-v3.6.apk --clobber
+          else
+            gh release create v3.6.0 receipt-ledger-v3.6.apk --target "${GITHUB_SHA}" --title "收據記帳 3.6.0" --notes "${notes}"
+          fi
+
+      - name: Add the signed APK to the repository
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add receipt-ledger-v3.6.apk
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git commit -m "Add the signed receipt ledger 3.6 package."
+          git push origin HEAD:main
+
+      - name: Delete temporary keystore
+        if: always()
+        run: |
+          rm -f "${RUNNER_TEMP}/receipt-ledger-release.jks"
+          if [ -n "${RELEASE_KEYSTORE_PATH:-}" ]; then
+            rm -f "${RELEASE_KEYSTORE_PATH}"
+          fi

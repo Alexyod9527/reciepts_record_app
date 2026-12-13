@@ -98,6 +98,14 @@
   }
   .drawer-top strong { font-size: 1.05rem; }
   #helpPanel h2 { margin: 4px 0 8px; font-size: 1.05rem; }
+  #helpPanel a {
+    display: inline-block;
+    margin-top: 8px;
+    color: var(--accent);
+    font-weight: 700;
+    min-height: 44px;
+    line-height: 44px;
+  }
   #sideDrawer ol { margin: 0; padding-left: 1.2em; }
   #sideDrawer li { margin: 0 0 8px; }
   #sideDrawer button { min-height: 44px; }
@@ -358,9 +366,10 @@
         <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。讀取時會彈出讀取中視窗，完成或者失敗後會自動關閉。</li>
         <li>打開「設定」揀讀取服務。畫面只顯示而家所選服務嘅一格金鑰。Gemini、Grok（xAI）同 HKUST Generative AI 嘅金鑰分開儲存在呢部機，唔會寫入安裝檔或者匯出檔。切換服務會顯示該服務已儲存嘅金鑰。揀咗 HKUST 之後，用下拉選單揀模型，預設係 gemini-2.5-flash。</li>
         <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
-        <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
+        <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。撳「匯入備份」可以讀返本 app 匯出嘅 JSON 備份，確認之後會取代而家嘅全部行程。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
         <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟「設定」檢查金鑰同服務。</li>
       </ol>
+      <p><a id="repoLink" href="https://github.com/Alexyod9527/reciepts_record_app">GitHub：下載最新版本同說明</a></p>
     </div>
     <button type="button" class="drawer-toggle" id="settingsHeading" aria-expanded="false" aria-controls="settingsPanel">
       <span>設定</span><span class="chevron" aria-hidden="true">▸</span>
@@ -504,6 +513,17 @@
     <div class="row-actions" style="justify-content:flex-end;">
       <button type="button" id="cancelBtn" class="ghost">取消</button>
       <button type="submit" class="primary" value="save">儲存</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="importConfirm">
+  <form method="dialog" class="dialog-body">
+    <h2>匯入備份</h2>
+    <p id="importConfirmText">匯入會取代而家 app 入面嘅全部行程。確定？</p>
+    <div class="row-actions">
+      <button type="submit" class="ghost" value="cancel">取消</button>
+      <button type="submit" class="primary" value="ok">確定</button>
     </div>
   </form>
 </dialog>
@@ -1150,26 +1170,53 @@
     download("收據記帳備份.json", JSON.stringify(payload, null, 2), "application/json");
   }
 
+  function confirmImport() {
+    return new Promise(function (resolve) {
+      var dialog = document.getElementById("importConfirm");
+      var settled = false;
+      function finish(ok) {
+        if (settled) return;
+        settled = true;
+        dialog.removeEventListener("close", onClose);
+        dialog.removeEventListener("cancel", onCancel);
+        resolve(!!ok);
+      }
+      function onClose() { finish(dialog.returnValue === "ok"); }
+      function onCancel(event) {
+        event.preventDefault();
+        dialog.close("cancel");
+      }
+      dialog.addEventListener("close", onClose);
+      dialog.addEventListener("cancel", onCancel);
+      dialog.returnValue = "";
+      dialog.showModal();
+    });
+  }
+
   function importFile(file) {
     var reader = new FileReader();
     reader.onload = function () {
       try {
         var text = String(reader.result || "");
         var incoming;
-        if (file.name.toLowerCase().endsWith(".csv") || text.indexOf("日期") === 0 || text.charCodeAt(0) === 0xfeff) {
+        var trimmed = text.replace(/^\uFEFF/, "");
+        if (file.name.toLowerCase().endsWith(".csv") || trimmed.indexOf("日期") === 0) {
           incoming = parseCsv(text);
         } else {
-          var data = JSON.parse(text);
+          var data = JSON.parse(trimmed);
           incoming = Array.isArray(data) ? data : data.entries;
         }
         if (!Array.isArray(incoming) || !incoming.length) {
           alert("呢個檔案冇行程資料。");
           return;
         }
-        if (!confirm("匯入會取代而家 app 入面嘅全部行程。確定？")) return;
-        entries = incoming.map(normalizeEntry);
-        save();
-        render();
+        var rows = incoming.map(normalizeEntry);
+        confirmImport().then(function (ok) {
+          if (!ok) return;
+          entries = rows;
+          save();
+          render();
+        });
       } catch (err) {
         alert("讀唔到呢個檔案，請用本 app 匯出嘅 JSON 備份，或者同樣欄位嘅 CSV。");
       }
@@ -1561,6 +1608,12 @@
   document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
   document.getElementById("closeDrawerBottom").addEventListener("click", closeDrawer);
   document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+  document.getElementById("repoLink").addEventListener("click", function (event) {
+    if (window.ReceiptBrowser && window.ReceiptBrowser.open) {
+      event.preventDefault();
+      window.ReceiptBrowser.open(event.currentTarget.href);
+    }
+  });
   document.getElementById("helpToggle").addEventListener("click", function () {
     setDrawerPanel("helpPanel", document.getElementById("helpPanel").hidden);
   });

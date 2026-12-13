@@ -117,6 +117,10 @@ public class MainActivity extends Activity {
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request == null ? null : request.getUrl();
+                if (opensExternally(uri == null ? null : uri.toString())) {
+                    openExternal(uri);
+                }
                 return true;
             }
         });
@@ -124,6 +128,7 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new ReceiptSaver(), "ReceiptSaver");
         webView.addJavascriptInterface(new ReceiptCapture(), "ReceiptCapture");
         webView.addJavascriptInterface(new ReceiptSettings(), "ReceiptSettings");
+        webView.addJavascriptInterface(new ReceiptBrowser(), "ReceiptBrowser");
 
         String html;
         try {
@@ -454,6 +459,28 @@ public class MainActivity extends Activity {
         if (webView != null) webView.evaluateJavascript("window.openManualEntry()", null);
     }
 
+    static boolean opensExternally(String url) {
+        if (url == null) return false;
+        String text = url.trim();
+        int hash = text.indexOf('#');
+        if (hash >= 0) text = text.substring(0, hash);
+        int query = text.indexOf('?');
+        if (query >= 0) text = text.substring(0, query);
+        while (text.endsWith("/")) text = text.substring(0, text.length() - 1);
+        return text.equalsIgnoreCase("https://github.com/Alexyod9527/reciepts_record_app")
+                || text.equalsIgnoreCase("http://github.com/Alexyod9527/reciepts_record_app");
+    }
+
+    private void openExternal(Uri uri) {
+        if (uri == null || !opensExternally(uri.toString())) return;
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW, uri);
+            startActivity(intent);
+        } catch (ActivityNotFoundException error) {
+            toast("開唔到瀏覽器");
+        }
+    }
+
     private void openSettings() {
         if (webView != null) webView.evaluateJavascript("window.openKeySettings()", null);
     }
@@ -763,6 +790,16 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public void pickPhoto() {
             runOnUiThread(() -> beginCapture(MainActivity.this::launchGallery));
+        }
+    }
+
+    private class ReceiptBrowser {
+        @JavascriptInterface
+        public void open(String url) {
+            runOnUiThread(() -> {
+                if (!opensExternally(url)) return;
+                openExternal(Uri.parse(url));
+            });
         }
     }
 
