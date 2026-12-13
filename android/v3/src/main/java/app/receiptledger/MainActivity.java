@@ -58,10 +58,12 @@ public class MainActivity extends Activity {
     private static final String PREFS = "receipt-ledger-device";
     private static final String PREF_KEY = "gemini_api_key";
     private static final String PREF_XAI = "xai_api_key";
-    private static final String PREF_GROQ = "groq_api_key";
-    private static final String PREF_OPENROUTER = "openrouter_api_key";
+    private static final String PREF_HKUST = "hkust_api_key";
     private static final String PREF_PROVIDER = "vision_provider";
-    private static final String PREF_OPENROUTER_MODEL = "openrouter_model";
+    private static final String PREF_HKUST_MODEL = "hkust_model";
+    private static final String LEGACY_GROQ_KEY = "groq_api_key";
+    private static final String LEGACY_OPENROUTER_KEY = "openrouter_api_key";
+    private static final String LEGACY_OPENROUTER_MODEL = "openrouter_model";
 
     private final ExecutorService ioPool = Executors.newSingleThreadExecutor();
     private WebView webView;
@@ -129,6 +131,7 @@ public class MainActivity extends Activity {
         } catch (IOException error) {
             html = "<!DOCTYPE html><meta charset=\"utf-8\"><title>收據記帳</title><p>無法載入頁面。</p>";
         }
+        retireRemovedProviders();
         webView.loadDataWithBaseURL(PAGE_ORIGIN, html, "text/html", "UTF-8", null);
     }
 
@@ -470,7 +473,7 @@ public class MainActivity extends Activity {
     }
 
     private GeminiClient.Result readReceipt(String base64Jpeg) {
-        return VisionClient.read(getProvider(), getKey(), getOpenRouterModel(), base64Jpeg, schema);
+        return VisionClient.read(getProvider(), getKey(), modelForProvider(), base64Jpeg, schema);
     }
 
     private boolean hasKey() {
@@ -478,6 +481,7 @@ public class MainActivity extends Activity {
     }
 
     private String getProvider() {
+        retireRemovedProviders();
         return VisionClient.normalize(prefs().getString(PREF_PROVIDER, VisionClient.PROVIDER_GEMINI));
     }
 
@@ -488,30 +492,29 @@ public class MainActivity extends Activity {
     private String keyFor(String provider) {
         String name = switch (VisionClient.normalize(provider)) {
             case VisionClient.PROVIDER_XAI -> PREF_XAI;
-            case VisionClient.PROVIDER_GROQ -> PREF_GROQ;
-            case VisionClient.PROVIDER_OPENROUTER -> PREF_OPENROUTER;
+            case VisionClient.PROVIDER_HKUST -> PREF_HKUST;
             default -> PREF_KEY;
         };
         String value = prefs().getString(name, "");
         return value == null ? "" : value.trim();
     }
 
-    private String getOpenRouterModel() {
-        String value = prefs().getString(PREF_OPENROUTER_MODEL, VisionClient.OPENROUTER_DEFAULT_MODEL);
-        if (value == null || value.trim().isEmpty()) return VisionClient.OPENROUTER_DEFAULT_MODEL;
-        return value.trim();
+    private String modelForProvider() {
+        if (!VisionClient.PROVIDER_HKUST.equals(getProvider())) return "";
+        return VisionClient.hkustModel(prefs().getString(PREF_HKUST_MODEL, VisionClient.HKUST_DEFAULT_MODEL));
     }
 
     private String getConfigJson() {
         try {
+            retireRemovedProviders();
             JSONObject keys = new JSONObject();
             keys.put(VisionClient.PROVIDER_GEMINI, keyFor(VisionClient.PROVIDER_GEMINI));
             keys.put(VisionClient.PROVIDER_XAI, keyFor(VisionClient.PROVIDER_XAI));
-            keys.put(VisionClient.PROVIDER_GROQ, keyFor(VisionClient.PROVIDER_GROQ));
-            keys.put(VisionClient.PROVIDER_OPENROUTER, keyFor(VisionClient.PROVIDER_OPENROUTER));
+            keys.put(VisionClient.PROVIDER_HKUST, keyFor(VisionClient.PROVIDER_HKUST));
             JSONObject body = new JSONObject();
             body.put("provider", getProvider());
-            body.put("openrouterModel", getOpenRouterModel());
+            body.put("hkustModel", VisionClient.hkustModel(
+                    prefs().getString(PREF_HKUST_MODEL, VisionClient.HKUST_DEFAULT_MODEL)));
             body.put("keys", keys);
             return body.toString();
         } catch (JSONException error) {
@@ -527,27 +530,47 @@ public class MainActivity extends Activity {
             if (keys == null) keys = new JSONObject();
             String gemini = keys.optString(VisionClient.PROVIDER_GEMINI, "");
             String xai = keys.optString(VisionClient.PROVIDER_XAI, "");
-            String groq = keys.optString(VisionClient.PROVIDER_GROQ, "");
-            String openrouter = keys.optString(VisionClient.PROVIDER_OPENROUTER, "");
+            String hkust = keys.optString(VisionClient.PROVIDER_HKUST, "");
             if (!VisionClient.storableApiKey(gemini) || !VisionClient.storableApiKey(xai)
-                    || !VisionClient.storableApiKey(groq) || !VisionClient.storableApiKey(openrouter)) {
+                    || !VisionClient.storableApiKey(hkust)) {
                 return false;
             }
-            String model = body.optString("openrouterModel", "").trim();
-            if (model.isEmpty()) model = VisionClient.OPENROUTER_DEFAULT_MODEL;
-            if (!VisionClient.validModelId(model)) return false;
+            String model = VisionClient.hkustModel(body.optString("hkustModel", ""));
             SharedPreferences.Editor editor = prefs().edit();
             editor.putString(PREF_PROVIDER, provider);
             storeKey(editor, PREF_KEY, gemini);
             storeKey(editor, PREF_XAI, xai);
-            storeKey(editor, PREF_GROQ, groq);
-            storeKey(editor, PREF_OPENROUTER, openrouter);
-            editor.putString(PREF_OPENROUTER_MODEL, model);
+            storeKey(editor, PREF_HKUST, hkust);
+            editor.putString(PREF_HKUST_MODEL, model);
+            editor.remove(LEGACY_GROQ_KEY);
+            editor.remove(LEGACY_OPENROUTER_KEY);
+            editor.remove(LEGACY_OPENROUTER_MODEL);
             editor.apply();
             return true;
         } catch (JSONException error) {
             return false;
         }
+    }
+
+    /**
+     * A device that still has Groq or OpenRouter selected keeps working by
+     * returning to Gemini. Those saved keys are dropped because the settings
+     * no longer exist.
+     */
+    private void retireRemovedProviders() {
+        SharedPreferences stored = prefs();
+        String raw = stored.getString(PREF_PROVIDER, "");
+        boolean removed = VisionClient.isRemovedProvider(raw);
+        boolean leftover = stored.contains(LEGACY_GROQ_KEY)
+                || stored.contains(LEGACY_OPENROUTER_KEY)
+                || stored.contains(LEGACY_OPENROUTER_MODEL);
+        if (!removed && !leftover) return;
+        SharedPreferences.Editor editor = stored.edit();
+        if (removed) editor.putString(PREF_PROVIDER, VisionClient.PROVIDER_GEMINI);
+        editor.remove(LEGACY_GROQ_KEY);
+        editor.remove(LEGACY_OPENROUTER_KEY);
+        editor.remove(LEGACY_OPENROUTER_MODEL);
+        editor.apply();
     }
 
     private static void storeKey(SharedPreferences.Editor editor, String name, String key) {

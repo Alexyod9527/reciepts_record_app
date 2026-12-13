@@ -155,7 +155,19 @@ const drawerHtml = html.slice(0, mainAt);
 const mainHtml = html.slice(mainAt, html.indexOf("</main>", mainAt));
 assert.ok(drawerHtml.includes('id="sideDrawer"'));
 assert.ok(drawerHtml.includes("使用說明"));
-assert.ok(drawerHtml.includes("免費模型名單會變"));
+assert.ok(drawerHtml.includes('value="hkust"'));
+assert.ok(drawerHtml.includes('id="hkustModel"'));
+assert.ok(drawerHtml.includes('type="range"'));
+assert.ok(drawerHtml.includes("gemini-2.5-flash"));
+assert.ok(drawerHtml.includes("gpt-4o"));
+assert.ok(drawerHtml.includes("qwen/qwen3.8-max"));
+const providerBlock = drawerHtml.match(/<select id="providerSelect"[\s\S]*?<\/select>/);
+assert.ok(providerBlock);
+assert.deepStrictEqual(
+  [...providerBlock[0].matchAll(/<option value="([^"]+)"/g)].map((item) => item[1]),
+  ["gemini", "xai", "hkust"]
+);
+assert.ok(!/groq|openrouter/i.test(html));
 assert.ok(!mainHtml.includes("使用說明"));
 assert.ok(!mainHtml.includes("API 金鑰"));
 assert.ok(bootstrap.includes("openSideDrawer"));

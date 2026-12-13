@@ -30,43 +30,15 @@ Windows 用下面嘅連結會直接下載檔案。
 
 如果已經裝咗版本 1，再裝版本 2 會取代原來嘅 app，已有紀錄會保留。
 
-### 版本 3
+### 版本 3.3
 
-- [下載版本 3 Android 安裝檔 receipt-ledger-v3.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.0.0/receipt-ledger-v3.apk)
-
-直接下載網址：
-
-- https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.0.0/receipt-ledger-v3.apk
-
-版本 3 可以拍照，或者從相簿揀一張收據相片，用你自己嘅 Gemini API 金鑰讀取欄位。金鑰只儲存在呢部機，唔會寫入匯出檔或者安裝檔。讀取完會打開表格，請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。
-
-人手輸入、本機紀錄同匯出都唔使上網。只有讀取收據先要網絡。
-
-匯出係一個格式選單，可以揀 Excel、CSV、JSON 備份或者 PDF。PDF 係橫向一頁，所有欄同位都會放喺同一頁，日期會顯示成普通日期。
-
-如果已經裝咗版本 1 或版本 2，再裝版本 3 會取代原來嘅 app，已有紀錄會保留。
-
-### 版本 3.1
-
-- [下載版本 3.1 Android 安裝檔 receipt-ledger-v3.1.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.1.0/receipt-ledger-v3.1.apk)
+- [下載版本 3.3 Android 安裝檔 receipt-ledger-v3.3.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.3.0/receipt-ledger-v3.3.apk)
 
 直接下載網址：
 
-- https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.1.0/receipt-ledger-v3.1.apk
+- https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.3.0/receipt-ledger-v3.3.apk
 
-版本 3.1 同版本 3 一樣可以拍照或從相簿讀取收據。日期顯示為日/月/年，例如 02/10/2026。
-
-如果已經裝咗版本 3，再裝版本 3.1 會取代原來嘅 app，已有紀錄會保留。
-
-### 版本 3.2
-
-- [下載版本 3.2 Android 安裝檔 receipt-ledger-v3.2.apk](https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.2.0/receipt-ledger-v3.2.apk)
-
-直接下載網址：
-
-- https://github.com/Alexyod9527/reciepts_record_app/releases/download/v3.2.0/receipt-ledger-v3.2.apk
-
-版本 3.2 可以拍照，或者從相簿揀一張收據相片，用 Gemini、Grok、Groq 或者 OpenRouter 讀取。喺左邊選單貼上你自己嘅 API 金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔或者安裝檔。讀取完會打開表格，請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。
+版本 3.3 可以拍照，或者從相簿揀一張收據相片，用 Gemini、Grok 或者 HKUST Generative AI 讀取。喺左邊選單貼上你自己嘅 API 金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔或者安裝檔。揀咗 HKUST 之後，可以用滑桿揀 gemini-2.5-flash、gpt-4o 或者 qwen/qwen3.8-max，預設係 gemini-2.5-flash。讀取完會打開表格，請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。
 
 匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，所有欄同位都會放喺同一頁，日期會顯示成日/月/年，例如 02/10/2026。
 
@@ -74,17 +46,17 @@ Windows 用下面嘅連結會直接下載檔案。
 
 人手輸入、本機紀錄同匯出都唔使上網。只有讀取收據先要網絡。
 
-如果已經裝咗版本 3.1，再裝版本 3.2 會取代原來嘅 app，已有紀錄會保留。
+如果已經裝咗較早版本，再裝版本 3.3 會取代原來嘅 app，已有紀錄會保留。
 
 ## 安裝 Android 版
 
 1. 用手機打開上面嘅 APK 連結，下載安裝檔。
 2. 如果系統提示未知來源，允許瀏覽器或檔案管理員安裝應用程式。
 3. 打開剛下載嘅 APK，按安裝。
-4. 安裝完成後，喺應用程式列表打開「收據記帳」。版本 1、版本 2、版本 3、版本 3.1 同版本 3.2 的人手輸入同匯出，都唔使上網。
+4. 安裝完成後，喺應用程式列表打開「收據記帳」。版本 1、版本 2 同版本 3.3 的人手輸入同匯出，都唔使上網。
 5. 版本 2 主頁有「拍照辨識」同「相簿辨識」。辨識完會打開表格，請核對日期、時間、上貨點、落貨點、備註同各項費用，再撳儲存。
-6. 版本 3 同版本 3.1 要先喺「設定」貼上自己嘅 API 金鑰。版本 3.2 可以讀取 Gemini、Grok、Groq 或者 OpenRouter，要喺左邊「選單」貼上自己嘅 API 金鑰。設定同使用說明都喺呢個左邊欄，主頁唔會再顯示呢兩部分。主頁有「拍照辨識」同「相簿辨識」。讀取完會打開表格，請核對後先撳儲存。版本 3.1 同版本 3.2 的日期係日/月/年，例如 02/10/2026。
-7. 匯出時可以揀 Excel、CSV、JSON 備份或者 PDF。版本 3.2 預設係 PDF。檔案會存到手機嘅「下載」資料夾。PDF 係橫向一頁。
+6. 版本 3.3 可以讀取 Gemini、Grok 或者 HKUST Generative AI，要喺左邊「選單」貼上自己嘅 API 金鑰。揀咗 HKUST 之後，用滑桿揀模型。設定同使用說明都喺呢個左邊欄，主頁唔會再顯示呢兩部分。主頁有「拍照辨識」同「相簿辨識」。讀取完會打開表格，請核對後先撳儲存。日期係日/月/年，例如 02/10/2026。
+7. 匯出時可以揀 Excel、CSV、JSON 備份或者 PDF。版本 3.3 預設係 PDF。檔案會存到手機嘅「下載」資料夾。PDF 係橫向一頁。
 
 ## 開啟網頁版
 
