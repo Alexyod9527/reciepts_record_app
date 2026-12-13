@@ -97,12 +97,27 @@
     z-index: 1;
   }
   .drawer-top strong { font-size: 1.05rem; }
-  #sideDrawer h2 { margin: 16px 0 8px; font-size: 1.05rem; scroll-margin-top: 56px; }
+  #helpPanel h2 { margin: 4px 0 8px; font-size: 1.05rem; }
   #sideDrawer ol { margin: 0; padding-left: 1.2em; }
   #sideDrawer li { margin: 0 0 8px; }
   #sideDrawer button { min-height: 44px; }
+  .drawer-toggle {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 12px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font-weight: 700;
+    text-align: left;
+  }
+  .drawer-toggle .chevron { transition: transform .15s ease; }
+  .drawer-toggle[aria-expanded="true"] .chevron { transform: rotate(90deg); }
+  .drawer-panel { margin: 8px 0 4px; }
+  .drawer-panel[hidden] { display: none; }
   #sideDrawer .key-field { margin-top: 10px; }
-  #sideDrawer .key-field.active label { color: var(--accent); font-weight: 700; }
+  #sideDrawer .key-field label { color: var(--accent); font-weight: 700; }
   #hkustModelWrap[hidden] { display: none; }
   #hkustModelWrap { margin-top: 12px; }
   #hkustModel { min-height: 44px; }
@@ -299,6 +314,27 @@
   }
   .undo[hidden] { display: none; }
   .undo button { background: #fff; color: #1c1917; font-weight: 700; }
+  #readPopup[hidden] { display: none; }
+  #readPopup {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(28,25,23,.45);
+    padding: 24px;
+  }
+  .read-popup-card {
+    width: min(280px, 100%);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 16px;
+    padding: 22px 20px;
+    text-align: center;
+    box-shadow: 0 12px 32px rgba(28,25,23,.25);
+  }
+  .read-popup-card p { margin: 0; font-size: 1.05rem; font-weight: 700; }
 
 </style>
 </head>
@@ -313,15 +349,23 @@
       <strong>選單</strong>
       <button type="button" id="closeDrawer" class="ghost">關閉</button>
     </div>
-    <h2>使用說明</h2>
-    <ol>
-      <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。</li>
-      <li>喺下面揀讀取服務。Gemini、Grok（xAI）同 HKUST Generative AI 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。揀咗 HKUST 之後，用下拉選單揀模型，預設係 gemini-2.5-flash。</li>
-      <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
-      <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
-      <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟呢度檢查金鑰同服務。</li>
-    </ol>
-    <h2 id="settingsHeading">設定</h2>
+    <button type="button" class="drawer-toggle" id="helpToggle" aria-expanded="false" aria-controls="helpPanel">
+      <span>說明</span><span class="chevron" aria-hidden="true">▸</span>
+    </button>
+    <div id="helpPanel" class="drawer-panel" hidden>
+      <h2>使用說明</h2>
+      <ol>
+        <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。讀取時會彈出讀取中視窗，完成或者失敗後會自動關閉。</li>
+        <li>打開「設定」揀讀取服務。畫面只顯示而家所選服務嘅一格金鑰。Gemini、Grok（xAI）同 HKUST Generative AI 嘅金鑰分開儲存在呢部機，唔會寫入安裝檔或者匯出檔。切換服務會顯示該服務已儲存嘅金鑰。揀咗 HKUST 之後，用下拉選單揀模型，預設係 gemini-2.5-flash。</li>
+        <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
+        <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
+        <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟「設定」檢查金鑰同服務。</li>
+      </ol>
+    </div>
+    <button type="button" class="drawer-toggle" id="settingsHeading" aria-expanded="false" aria-controls="settingsPanel">
+      <span>設定</span><span class="chevron" aria-hidden="true">▸</span>
+    </button>
+    <div id="settingsPanel" class="drawer-panel" hidden>
     <label for="providerSelect">讀取服務</label>
     <select id="providerSelect">
       <option value="gemini" selected>Gemini（預設）</option>
@@ -337,26 +381,24 @@
         <option value="qwen/qwen3.8-max">qwen/qwen3.8-max</option>
       </select>
     </div>
-    <div class="key-field active" data-provider-key="gemini">
-      <label for="keyGemini">Gemini API 金鑰</label>
-      <input id="keyGemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Gemini 金鑰">
+    <div class="key-field">
+      <label for="apiKey" id="apiKeyLabel">Gemini API 金鑰</label>
+      <input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上而家所選服務嘅金鑰">
     </div>
-    <div class="key-field" data-provider-key="xai">
-      <label for="keyXai">Grok（xAI）API 金鑰</label>
-      <input id="keyXai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 xAI 金鑰">
-    </div>
-    <div class="key-field" data-provider-key="hkust">
-      <label for="keyHkust">HKUST API 金鑰</label>
-      <input id="keyHkust" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 HKUST 金鑰">
-    </div>
-    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。揀 HKUST 時用下拉選單揀模型。撳「儲存設定」之後先會用新選擇。</p>
+    <p class="hint" id="settingsHint">畫面只顯示而家所選服務嘅一格金鑰。三個服務嘅金鑰分開儲存在呢部機，切換服務會顯示該服務已儲存嘅金鑰。撳「儲存設定」只會更新而家呢格，唔會寫入匯出檔。揀 HKUST 時用下拉選單揀模型。</p>
     <div class="row-actions">
       <button type="button" id="toggleKeys" class="ghost">顯示金鑰</button>
       <button type="button" id="saveSettings" class="primary">儲存設定</button>
       <button type="button" id="closeDrawerBottom" class="ghost">關閉</button>
     </div>
+    </div>
   </div>
 </aside>
+<div id="readPopup" hidden role="dialog" aria-modal="true" aria-labelledby="readPopupText">
+  <div class="read-popup-card">
+    <p id="readPopupText">讀取緊收據，請稍等</p>
+  </div>
+</div>
 <div id="drawerBackdrop" hidden></div>
 <main>
   <section class="totals" aria-label="合計">
@@ -1374,6 +1416,12 @@
   };
   var HKUST_MODELS = ["gemini-2.5-flash", "gpt-4o", "qwen/qwen3.8-max"];
   var KNOWN_PROVIDERS = { gemini: true, xai: true, hkust: true };
+  var KEY_LABELS = {
+    gemini: "Gemini API 金鑰",
+    xai: "Grok（xAI）API 金鑰",
+    hkust: "HKUST API 金鑰"
+  };
+  var savedKeys = { gemini: "", xai: "", hkust: "" };
 
   function settingsApi() {
     return window.ReceiptSettings || null;
@@ -1416,16 +1464,29 @@
     return name;
   }
 
+  function showSavedKey(provider) {
+    if (!KNOWN_PROVIDERS[provider]) provider = "gemini";
+    var input = document.getElementById("apiKey");
+    var label = document.getElementById("apiKeyLabel");
+    if (input) input.value = savedKeys[provider] || "";
+    if (label) label.textContent = KEY_LABELS[provider];
+  }
+
+  function setDrawerPanel(panelId, open) {
+    var panel = document.getElementById(panelId);
+    if (!panel) return;
+    panel.hidden = !open;
+    var button = document.querySelector('[aria-controls="' + panelId + '"]');
+    if (button) button.setAttribute("aria-expanded", open ? "true" : "false");
+  }
+
   function applyProviderUi() {
     var provider = document.getElementById("providerSelect").value;
     if (!KNOWN_PROVIDERS[provider]) {
       document.getElementById("providerSelect").value = "gemini";
       provider = "gemini";
     }
-    var fields = document.querySelectorAll("[data-provider-key]");
-    for (var i = 0; i < fields.length; i++) {
-      fields[i].classList.toggle("active", fields[i].getAttribute("data-provider-key") === provider);
-    }
+    showSavedKey(provider);
     var wrap = document.getElementById("hkustModelWrap");
     var hint = document.getElementById("modelHint");
     if (provider === "hkust") {
@@ -1442,9 +1503,11 @@
     var provider = document.getElementById("providerSelect");
     provider.value = config.provider;
     if (provider.value !== config.provider) provider.value = "gemini";
-    document.getElementById("keyGemini").value = config.keys.gemini;
-    document.getElementById("keyXai").value = config.keys.xai;
-    document.getElementById("keyHkust").value = config.keys.hkust;
+    savedKeys = {
+      gemini: config.keys.gemini,
+      xai: config.keys.xai,
+      hkust: config.keys.hkust
+    };
     var modelSelect = document.getElementById("hkustModel");
     modelSelect.value = config.hkustModel;
     if (modelSelect.value !== config.hkustModel) modelSelect.value = HKUST_MODELS[0];
@@ -1456,16 +1519,16 @@
     var backdrop = document.getElementById("drawerBackdrop");
     var menu = document.getElementById("menuBtn");
     if (!drawer) return;
-    ["keyGemini", "keyXai", "keyHkust"].forEach(function (id) {
-      var input = document.getElementById(id);
-      if (input) input.type = "password";
-    });
+    var keyInput = document.getElementById("apiKey");
+    if (keyInput) keyInput.type = "password";
     var toggle = document.getElementById("toggleKeys");
     if (toggle) {
       toggle.setAttribute("data-shown", "0");
       toggle.textContent = "顯示金鑰";
     }
     fillSettingsForm();
+    setDrawerPanel("helpPanel", false);
+    setDrawerPanel("settingsPanel", target === "settings");
     drawer.classList.add("open");
     if (backdrop) backdrop.hidden = false;
     if (menu) menu.setAttribute("aria-expanded", "true");
@@ -1498,6 +1561,12 @@
   document.getElementById("closeDrawer").addEventListener("click", closeDrawer);
   document.getElementById("closeDrawerBottom").addEventListener("click", closeDrawer);
   document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
+  document.getElementById("helpToggle").addEventListener("click", function () {
+    setDrawerPanel("helpPanel", document.getElementById("helpPanel").hidden);
+  });
+  document.getElementById("settingsHeading").addEventListener("click", function () {
+    setDrawerPanel("settingsPanel", document.getElementById("settingsPanel").hidden);
+  });
   document.getElementById("providerSelect").addEventListener("change", applyProviderUi);
   document.getElementById("hkustModel").addEventListener("change", function () {
     var name = selectedHkustModel();
@@ -1511,9 +1580,7 @@
   document.getElementById("toggleKeys").addEventListener("click", function (event) {
     var button = event.currentTarget;
     var show = button.getAttribute("data-shown") !== "1";
-    ["keyGemini", "keyXai", "keyHkust"].forEach(function (id) {
-      document.getElementById(id).type = show ? "text" : "password";
-    });
+    document.getElementById("apiKey").type = show ? "text" : "password";
     button.setAttribute("data-shown", show ? "1" : "0");
     button.textContent = show ? "隱藏金鑰" : "顯示金鑰";
   });
@@ -1524,20 +1591,24 @@
       hint.textContent = "呢度只可以喺手機 app 入面儲存金鑰。";
       return;
     }
-    var payload = {
-      provider: document.getElementById("providerSelect").value,
-      hkustModel: selectedHkustModel(),
-      keys: {
-        gemini: document.getElementById("keyGemini").value.trim(),
-        xai: document.getElementById("keyXai").value.trim(),
-        hkust: document.getElementById("keyHkust").value.trim()
-      }
+    var provider = document.getElementById("providerSelect").value;
+    if (!KNOWN_PROVIDERS[provider]) provider = "gemini";
+    var keys = {
+      gemini: savedKeys.gemini,
+      xai: savedKeys.xai,
+      hkust: savedKeys.hkust
     };
-    if (!KNOWN_PROVIDERS[payload.provider]) payload.provider = "gemini";
+    keys[provider] = document.getElementById("apiKey").value.trim();
+    var payload = {
+      provider: provider,
+      hkustModel: selectedHkustModel(),
+      keys: keys
+    };
     if (!api.saveConfig(JSON.stringify(payload))) {
       hint.textContent = "儲存失敗。金鑰唔可以有空格或者控制字元。";
       return;
     }
+    savedKeys[provider] = keys[provider];
     var selected = payload.keys[payload.provider] || "";
     hint.textContent = selected
       ? "已儲存在呢部機。金鑰唔會寫入匯出檔或者安裝檔。"

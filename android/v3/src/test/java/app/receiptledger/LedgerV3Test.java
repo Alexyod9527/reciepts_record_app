@@ -246,6 +246,15 @@ public class LedgerV3Test {
         String screen = html.substring(main, mainEnd);
         assertTrue(drawer.contains("id=\"sideDrawer\""));
         assertTrue(drawer.contains("使用說明"));
+        assertTrue(drawer.contains("id=\"helpToggle\""));
+        assertTrue(drawer.contains("id=\"settingsHeading\""));
+        assertTrue(drawer.contains("id=\"helpPanel\""));
+        assertTrue(drawer.contains("id=\"settingsPanel\""));
+        assertTrue(drawer.contains("id=\"apiKey\""));
+        assertFalse(drawer.contains("id=\"keyGemini\""));
+        assertFalse(drawer.contains("id=\"keyXai\""));
+        assertFalse(drawer.contains("id=\"keyHkust\""));
+        assertTrue(html.contains("id=\"readPopup\""));
         assertTrue(drawer.contains("id=\"providerSelect\""));
         assertTrue(drawer.contains("value=\"hkust\""));
         assertTrue(drawer.contains("HKUST Generative AI"));
@@ -269,6 +278,7 @@ public class LedgerV3Test {
         assertFalse(html.toLowerCase().contains("gogo"));
         String bootstrap = new String(Files.readAllBytes(page("src/main/assets/gemini-bootstrap.js")), StandardCharsets.UTF_8);
         assertTrue(bootstrap.contains("openSideDrawer"));
+        assertTrue(bootstrap.contains("readPopup"));
         assertFalse(bootstrap.contains("keySettings"));
         assertFalse(bootstrap.toLowerCase().contains("gogo"));
         assertFalse(bootstrap.contains("AIza"));

@@ -19,18 +19,6 @@
     win.__geminiReady = true;
     var doc = win.document;
 
-    var style = doc.createElement("style");
-    style.textContent = ""
-      + "#readStatus{margin:0;padding:10px 16px;background:#ffedd5;color:#9a3412;font-size:.95rem;}"
-      + "#readStatus[hidden]{display:none;}";
-    doc.head.appendChild(style);
-
-    var banner = doc.createElement("p");
-    banner.id = "readStatus";
-    banner.hidden = true;
-    var header = doc.querySelector("header");
-    if (header && header.parentNode) header.parentNode.insertBefore(banner, header.nextSibling);
-
     function makeButton(label, onClick) {
       var button = doc.createElement("button");
       button.type = "button";
@@ -90,8 +78,12 @@
 
     win.setReadStatus = function (message) {
       var text = message ? String(message) : "";
-      banner.hidden = !text;
-      banner.textContent = text;
+      var popup = doc.getElementById("readPopup");
+      if (!popup) return;
+      var label = doc.getElementById("readPopupText");
+      if (label && text) label.textContent = text;
+      if (text) popup.removeAttribute("hidden");
+      else popup.setAttribute("hidden", "");
     };
 
     win.installReceiptSchema = function (schema) {

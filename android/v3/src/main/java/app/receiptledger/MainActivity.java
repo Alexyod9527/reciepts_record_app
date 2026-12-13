@@ -323,7 +323,17 @@ public class MainActivity extends Activity {
         recognizing = true;
         setStatus("讀取緊收據，請稍等");
         byte[] jpeg = lastJpeg;
-        ioPool.execute(() -> deliverOnUi(readReceipt(Base64.encodeToString(jpeg, Base64.NO_WRAP))));
+        ioPool.execute(() -> {
+            try {
+                deliverOnUi(readReceipt(Base64.encodeToString(jpeg, Base64.NO_WRAP)));
+            } catch (Exception error) {
+                runOnUiThread(() -> {
+                    recognizing = false;
+                    setStatus("");
+                    showReadError(GeminiClient.MSG_FAILED);
+                });
+            }
+        });
     }
 
     private void deliverOnUi(GeminiClient.Result result) {
