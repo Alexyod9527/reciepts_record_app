@@ -249,6 +249,14 @@ public class LedgerV3Test {
         assertTrue(drawer.contains("id=\"helpToggle\""));
         assertTrue(drawer.contains("id=\"settingsHeading\""));
         assertTrue(drawer.contains("id=\"helpPanel\""));
+        assertTrue(drawer.contains("id=\"repoLink\""));
+        assertTrue(drawer.contains("href=\"https://github.com/Alexyod9527/reciepts_record_app\""));
+        assertTrue(drawer.contains("GitHub：下載最新版本同說明"));
+        assertTrue(MainActivity.opensExternally("https://github.com/Alexyod9527/reciepts_record_app"));
+        assertTrue(MainActivity.opensExternally("https://github.com/Alexyod9527/reciepts_record_app/"));
+        assertFalse(MainActivity.opensExternally("https://github.com/Alexyod9527/reciepts_record_app/issues"));
+        assertFalse(MainActivity.opensExternally("https://receipt-ledger.app/index.html"));
+        assertFalse(MainActivity.opensExternally("javascript:alert(1)"));
         assertTrue(drawer.contains("id=\"settingsPanel\""));
         assertTrue(drawer.contains("id=\"apiKey\""));
         assertFalse(drawer.contains("id=\"keyGemini\""));

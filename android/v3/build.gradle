@@ -2,6 +2,12 @@ plugins {
     id "com.android.application"
 }
 
+def releaseKeystorePath = System.getenv("RELEASE_KEYSTORE_PATH") ?: ""
+def releaseKeystorePassword = System.getenv("KEYSTORE_PASSWORD") ?: ""
+def releaseKeyAlias = System.getenv("KEY_ALIAS") ?: ""
+def releaseKeyPassword = System.getenv("KEY_PASSWORD") ?: ""
+def releaseSigningReady = [releaseKeystorePath, releaseKeystorePassword, releaseKeyAlias, releaseKeyPassword].every { it != null && !it.trim().isEmpty() }
+
 android {
     namespace "app.receiptledger"
     compileSdk 35
@@ -10,8 +16,8 @@ android {
         applicationId "app.receiptledger"
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName "3.5"
+        versionCode 9
+        versionName "3.6"
     }
 
     compileOptions {
@@ -21,10 +27,12 @@ android {
 
     signingConfigs {
         release {
-            storeFile file("${rootDir}/release.keystore")
-            storePassword "android"
-            keyAlias "receiptledger"
-            keyPassword "android"
+            if (releaseSigningReady) {
+                storeFile file(releaseKeystorePath)
+                storePassword releaseKeystorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
         }
     }
 
@@ -32,10 +40,11 @@ android {
         release {
             minifyEnabled false
             shrinkResources false
-            signingConfig signingConfigs.release
+            if (releaseSigningReady) {
+                signingConfig signingConfigs.release
+            }
         }
         debug {
-            signingConfig signingConfigs.release
         }
     }
 
@@ -63,6 +72,15 @@ tasks.named("preBuild").configure {
 }
 
 afterEvaluate {
+    ["packageRelease", "assembleRelease", "signRelease"].each { taskName ->
+        tasks.matching { it.name == taskName }.configureEach {
+            doFirst {
+                if (!releaseSigningReady) {
+                    throw new GradleException("v3 release signing needs RELEASE_KEYSTORE_PATH, KEYSTORE_PASSWORD, KEY_ALIAS, and KEY_PASSWORD. Refusing to use android/release.keystore.")
+                }
+            }
+        }
+    }
     tasks.matching { task ->
         def name = task.name.toLowerCase()
         name.contains("assets") || (name.contains("merge") && name.contains("asset"))
