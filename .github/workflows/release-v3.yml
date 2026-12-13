@@ -1,6 +1,6 @@
 name: Release v3
 
-on:
+"on":
   workflow_dispatch:
   push:
     tags:
@@ -111,20 +111,23 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          notes="$(cat <<'EOF'
-版本 3.6 用咗新嘅簽署，唔可以覆蓋安裝版本 3.5 或者更早嘅版本。
+          python3 - <<'PY'
+          from pathlib import Path
+          from textwrap import dedent
+          Path("notes.md").write_text(dedent("""\
+          版本 3.6 用咗新嘅簽署，唔可以覆蓋安裝版本 3.5 或者更早嘅版本。
 
-請先喺舊 app 匯出 JSON 備份，卸載舊 app，再安裝版本 3.6，然後撳「匯入備份」還原紀錄。
+          請先喺舊 app 匯出 JSON 備份，卸載舊 app，再安裝版本 3.6，然後撳「匯入備份」還原紀錄。
 
-功能同版本 3.5 一樣：Gemini、Grok、HKUST 下拉選單、一格金鑰、讀取中視窗，同「說明」「設定」開關。匯出預設係 PDF。說明入面有 GitHub 連結，會用手機瀏覽器打開。
+          功能同版本 3.5 一樣：Gemini、Grok、HKUST 下拉選單、一格金鑰、讀取中視窗，同「說明」「設定」開關。匯出預設係 PDF。說明入面有 GitHub 連結，會用手機瀏覽器打開。
 
-- receipt-ledger-v3.6.apk
-EOF
-)"
+          - receipt-ledger-v3.6.apk
+          """), encoding="utf-8")
+          PY
           if gh release view v3.6.0 >/dev/null 2>&1; then
             gh release upload v3.6.0 receipt-ledger-v3.6.apk --clobber
           else
-            gh release create v3.6.0 receipt-ledger-v3.6.apk --target "${GITHUB_SHA}" --title "收據記帳 3.6.0" --notes "${notes}"
+            gh release create v3.6.0 receipt-ledger-v3.6.apk --target "${GITHUB_SHA}" --title "收據記帳 3.6.0" --notes-file notes.md
           fi
 
       - name: Add the signed APK to the repository
