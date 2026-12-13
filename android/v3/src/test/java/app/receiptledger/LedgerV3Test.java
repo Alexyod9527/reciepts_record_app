@@ -144,19 +144,40 @@ public class LedgerV3Test {
     }
 
     @Test
-    public void geminiStaysDefaultAndOtherProvidersUseStructuredVisionModels() throws Exception {
+    public void geminiStaysDefaultAndHkustUsesTheThreeSliderModels() throws Exception {
         ReceiptSchema schema = load();
         assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize(null));
         assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize("something-else"));
+        assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize("groq"));
+        assertEquals(VisionClient.PROVIDER_GEMINI, VisionClient.normalize("OpenRouter"));
+        assertTrue(VisionClient.isRemovedProvider("groq"));
+        assertTrue(VisionClient.isRemovedProvider(" openrouter "));
+        assertFalse(VisionClient.isRemovedProvider("hkust"));
         assertEquals(VisionClient.PROVIDER_XAI, VisionClient.normalize("Grok"));
-        assertEquals("Gemini", VisionClient.label("gemini"));
+        assertEquals(VisionClient.PROVIDER_HKUST, VisionClient.normalize("HKUST"));
+        assertEquals("Gemini", VisionClient.label("groq"));
         assertEquals("Grok（xAI）", VisionClient.label("xai"));
+        assertEquals("HKUST Generative AI", VisionClient.label("hkust"));
         assertEquals(GeminiClient.MODEL, VisionClient.modelFor("gemini", "ignored"));
+        assertEquals(GeminiClient.MODEL, VisionClient.modelFor("openrouter", "gpt-4o"));
         assertEquals("grok-4.7", VisionClient.XAI_MODEL);
-        assertEquals("qwen/qwen3.8-27b", VisionClient.GROQ_MODEL);
-        assertEquals("nvidia/nemotron-3.5-super-vl:free", VisionClient.OPENROUTER_DEFAULT_MODEL);
-        assertTrue(VisionClient.validModelId(VisionClient.OPENROUTER_DEFAULT_MODEL));
-        assertFalse(VisionClient.validModelId("bad model"));
+        assertEquals(List.of("gemini-2.5-flash", "gpt-4o", "qwen/qwen3.8-max"), VisionClient.HKUST_MODELS);
+        assertEquals("gemini-2.5-flash", VisionClient.HKUST_DEFAULT_MODEL);
+        assertEquals("gemini-2.5-flash", VisionClient.hkustModel(null));
+        assertEquals("gemini-2.5-flash", VisionClient.hkustModel("gpt-o4"));
+        assertEquals("gpt-4o", VisionClient.hkustModel("gpt-4o"));
+        assertEquals("qwen/qwen3.8-max", VisionClient.hkustModel("qwen/qwen3.8-max"));
+        assertEquals(0, VisionClient.hkustModelIndex("missing"));
+        assertEquals(1, VisionClient.hkustModelIndex("gpt-4o"));
+        assertEquals(2, VisionClient.hkustModelIndex("qwen/qwen3.8-max"));
+        assertEquals("api-key", VisionClient.authorizationHeader("hkust"));
+        assertEquals("device-key-123456", VisionClient.authorizationValue("hkust", " device-key-123456 "));
+        assertEquals("Authorization", VisionClient.authorizationHeader("xai"));
+        assertEquals("Bearer device-key-123456", VisionClient.authorizationValue("xai", "device-key-123456"));
+        assertEquals(VisionClient.HKUST_ENDPOINT, VisionClient.endpoint("hkust"));
+        assertEquals(VisionClient.XAI_ENDPOINT, VisionClient.endpoint("grok"));
+        assertEquals(null, VisionClient.endpoint("groq"));
+        assertEquals(null, VisionClient.endpoint("openrouter"));
         assertFalse(VisionClient.acceptableApiKey("short"));
         assertFalse(VisionClient.acceptableApiKey("has a space inside"));
         assertTrue(VisionClient.storableApiKey(""));
@@ -165,20 +186,33 @@ public class LedgerV3Test {
         JSONObject xai = VisionClient.buildChatRequest("xai", null, "abc", schema);
         assertEquals(VisionClient.XAI_MODEL, xai.getString("model"));
         assertEquals("low", xai.getString("reasoning_effort"));
+        assertFalse(xai.has("provider"));
         assertChatCarriesSchema(xai);
-        JSONObject groq = VisionClient.buildChatRequest("groq", "other", "abc", schema);
-        assertEquals(VisionClient.GROQ_MODEL, groq.getString("model"));
-        assertEquals("none", groq.getString("reasoning_effort"));
-        assertChatCarriesSchema(groq);
-        JSONObject router = VisionClient.buildChatRequest("openrouter", "", "abc", schema);
-        assertEquals(VisionClient.OPENROUTER_DEFAULT_MODEL, router.getString("model"));
-        assertTrue(router.getJSONObject("provider").getBoolean("require_parameters"));
-        assertChatCarriesSchema(router);
-        JSONObject custom = VisionClient.buildChatRequest("openrouter", "google/gemma-4-31b-it:free", "abc", schema);
-        assertEquals("google/gemma-4-31b-it:free", custom.getString("model"));
-        String raw = xai.toString() + groq.toString() + router.toString();
+
+        JSONObject hkustDefault = VisionClient.buildChatRequest("hkust", null, "abc", schema);
+        assertEquals("gemini-2.5-flash", hkustDefault.getString("model"));
+        assertEquals(4096, hkustDefault.getInt("max_tokens"));
+        assertFalse(hkustDefault.has("provider"));
+        assertFalse(hkustDefault.has("reasoning_effort"));
+        assertChatCarriesSchema(hkustDefault);
+        JSONObject gpt = VisionClient.buildChatRequest("hkust", "gpt-4o", "abc", schema);
+        assertEquals("gpt-4o", gpt.getString("model"));
+        assertChatCarriesSchema(gpt);
+        JSONObject qwen = VisionClient.buildChatRequest("hkust", "qwen/qwen3.8-max", "abc", schema);
+        assertEquals("qwen/qwen3.8-max", qwen.getString("model"));
+        assertChatCarriesSchema(qwen);
+        JSONObject typo = VisionClient.buildChatRequest("hkust", "gpt-o4", "abc", schema);
+        assertEquals("gemini-2.5-flash", typo.getString("model"));
+        JSONObject removed = VisionClient.buildChatRequest("groq", "gpt-4o", "abc", schema);
+        assertEquals(GeminiClient.MODEL, removed.getString("model"));
+        assertFalse(removed.has("provider"));
+
+        String raw = xai.toString() + hkustDefault.toString() + gpt.toString() + qwen.toString();
         assertFalse(raw.contains("device-key-123456"));
         assertFalse(raw.toLowerCase().contains("authorization"));
+        assertFalse(raw.toLowerCase().contains("api-key"));
+        assertFalse(raw.toLowerCase().contains("groq"));
+        assertFalse(raw.toLowerCase().contains("openrouter"));
         assertFalse(raw.toLowerCase().contains("gogo"));
 
         String text = VisionClient.extractChatText("""
@@ -187,11 +221,14 @@ public class LedgerV3Test {
         ReceiptSchema.Projection projection = schema.project(text);
         assertEquals("2026-10-02", projection.values.getString("日期"));
         assertEquals("觀塘", projection.values.getString("上貨點"));
-        GeminiClient.Result missing = VisionClient.read("groq", "", null, "abc", schema);
+        GeminiClient.Result missing = VisionClient.read("hkust", "", "gpt-4o", "abc", schema);
         assertEquals(GeminiClient.Kind.BAD_KEY, missing.kind);
-        GeminiClient.Result badModel = VisionClient.read("openrouter", "device-key-123456", "not a model", "abc", schema);
-        assertEquals(GeminiClient.Kind.FAILED, badModel.kind);
-        assertEquals(VisionClient.MSG_MODEL, badModel.message);
+        GeminiClient.Result shortKey = VisionClient.read("hkust", "short", "not-a-choice", "abc", schema);
+        assertEquals(GeminiClient.Kind.BAD_KEY, shortKey.kind);
+        GeminiClient.Result removedKey = VisionClient.read("groq", "", null, "abc", schema);
+        assertEquals(GeminiClient.Kind.BAD_KEY, removedKey.kind);
+        GeminiClient.Result removedRouter = VisionClient.read("openrouter", "   ", "not a model", "abc", schema);
+        assertEquals(GeminiClient.Kind.BAD_KEY, removedRouter.kind);
     }
 
     @Test
@@ -210,10 +247,19 @@ public class LedgerV3Test {
         assertTrue(drawer.contains("id=\"sideDrawer\""));
         assertTrue(drawer.contains("使用說明"));
         assertTrue(drawer.contains("id=\"providerSelect\""));
-        assertTrue(drawer.contains("免費模型名單會變"));
-        assertTrue(drawer.contains(VisionClient.OPENROUTER_DEFAULT_MODEL));
+        assertTrue(drawer.contains("value=\"hkust\""));
+        assertTrue(drawer.contains("HKUST Generative AI"));
+        assertTrue(drawer.contains("id=\"hkustModel\""));
+        assertTrue(drawer.contains("type=\"range\""));
+        assertTrue(drawer.contains("min=\"0\""));
+        assertTrue(drawer.contains("max=\"2\""));
+        assertTrue(drawer.contains("step=\"1\""));
+        assertTrue(drawer.contains("value=\"0\""));
+        for (String model : VisionClient.HKUST_MODELS) assertTrue(drawer.contains(model));
         assertTrue(html.contains(VisionClient.XAI_MODEL));
-        assertTrue(html.contains(VisionClient.GROQ_MODEL));
+        assertFalse(html.toLowerCase().contains("groq"));
+        assertFalse(html.toLowerCase().contains("openrouter"));
+        assertFalse(html.contains("gpt-o4"));
         assertTrue(screen.contains(">PDF<"));
         assertFalse(screen.contains("使用說明"));
         assertFalse(screen.contains("API 金鑰"));

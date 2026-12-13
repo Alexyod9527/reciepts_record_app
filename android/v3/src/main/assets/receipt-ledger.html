@@ -103,7 +103,55 @@
   #sideDrawer button { min-height: 44px; }
   #sideDrawer .key-field { margin-top: 10px; }
   #sideDrawer .key-field.active label { color: var(--accent); font-weight: 700; }
-  #openrouterModelWrap[hidden] { display: none; }
+  #hkustModelWrap[hidden] { display: none; }
+  #hkustModelWrap { margin-top: 12px; }
+  #sideDrawer input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 44px;
+    margin: 4px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    accent-color: var(--accent);
+  }
+  #hkustModel::-webkit-slider-runnable-track {
+    height: 6px;
+    border-radius: 999px;
+    background:
+      linear-gradient(#c2410c, #c2410c) left 50% / 4px 16px no-repeat,
+      linear-gradient(#c2410c, #c2410c) center 50% / 4px 16px no-repeat,
+      linear-gradient(#c2410c, #c2410c) right 50% / 4px 16px no-repeat,
+      #e7e0d6;
+  }
+  #hkustModel::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 28px;
+    height: 28px;
+    margin-top: -11px;
+    border-radius: 50%;
+    background: #c2410c;
+    border: 3px solid #fff;
+    box-shadow: 0 1px 4px rgba(28,25,23,.35);
+  }
+  .model-stops {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .model-stops span {
+    font-size: .72rem;
+    line-height: 1.3;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  .model-stops span:nth-child(1) { text-align: left; }
+  .model-stops span:nth-child(2) { text-align: center; }
+  .model-stops span:nth-child(3) { text-align: right; }
+  .model-stops span.selected { color: var(--accent); font-weight: 700; }
   main { max-width: 760px; margin: 0 auto; padding: 14px 12px 24px; }
   .totals {
     display: grid;
@@ -314,7 +362,7 @@
     <h2>使用說明</h2>
     <ol>
       <li>撳「拍照辨識」或者「相簿辨識」讀取收據相片。讀取要用網絡，同埋你自己嘅 API 金鑰。</li>
-      <li>喺下面揀讀取服務。Gemini、Grok（xAI）、Groq 同 OpenRouter 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。</li>
+      <li>喺下面揀讀取服務。Gemini、Grok（xAI）同 HKUST Generative AI 各自有自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入安裝檔或者匯出檔。揀咗 HKUST 之後，用滑桿揀模型，預設係 gemini-2.5-flash。</li>
       <li>讀取完會打開表格。請核對日期、開始時間、結束時間、上貨點、落貨點、備註同各項費用，再撳「儲存」。唔會自動儲存。</li>
       <li>人手輸入、已儲存嘅紀錄同匯出都唔使上網。匯出預設係 PDF，亦可以揀 Excel、CSV 或者 JSON 備份。PDF 係橫向一頁，日期顯示為日/月/年，例如 02/10/2026。</li>
       <li>如果讀取失敗，可以再試、改人手輸入，或者返嚟呢度檢查金鑰同服務。</li>
@@ -324,10 +372,19 @@
     <select id="providerSelect">
       <option value="gemini" selected>Gemini（預設）</option>
       <option value="xai">Grok（xAI）</option>
-      <option value="groq">Groq</option>
-      <option value="openrouter">OpenRouter</option>
+      <option value="hkust">HKUST Generative AI</option>
     </select>
     <p class="hint" id="modelHint">預設模型：gemini-3.5-flash-lite</p>
+    <div id="hkustModelWrap" hidden>
+      <label for="hkustModel">HKUST 模型</label>
+      <input id="hkustModel" type="range" min="0" max="2" step="1" value="0" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="gemini-2.5-flash">
+      <div class="model-stops" id="hkustModelStops">
+        <span data-stop="0">gemini-2.5-flash</span>
+        <span data-stop="1">gpt-4o</span>
+        <span data-stop="2">qwen/qwen3.8-max</span>
+      </div>
+      <p class="hint" id="hkustModelCaption">而家選擇：gemini-2.5-flash</p>
+    </div>
     <div class="key-field active" data-provider-key="gemini">
       <label for="keyGemini">Gemini API 金鑰</label>
       <input id="keyGemini" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Gemini 金鑰">
@@ -336,26 +393,11 @@
       <label for="keyXai">Grok（xAI）API 金鑰</label>
       <input id="keyXai" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 xAI 金鑰">
     </div>
-    <div class="key-field" data-provider-key="groq">
-      <label for="keyGroq">Groq API 金鑰</label>
-      <input id="keyGroq" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 Groq 金鑰">
+    <div class="key-field" data-provider-key="hkust">
+      <label for="keyHkust">HKUST API 金鑰</label>
+      <input id="keyHkust" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 HKUST 金鑰">
     </div>
-    <div class="key-field" data-provider-key="openrouter">
-      <label for="keyOpenrouter">OpenRouter API 金鑰</label>
-      <input id="keyOpenrouter" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="貼上 OpenRouter 金鑰">
-    </div>
-    <div id="openrouterModelWrap" hidden>
-      <label for="openrouterModel">OpenRouter 模型編號</label>
-      <input id="openrouterModel" list="openrouterModels" value="nvidia/nemotron-3.5-super-vl:free" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <datalist id="openrouterModels">
-        <option value="nvidia/nemotron-3.5-super-vl:free"></option>
-        <option value="google/gemma-4-26b-a4b-it:free"></option>
-        <option value="google/gemma-4-31b-it:free"></option>
-        <option value="meta/muse-ember-1.1:free"></option>
-      </datalist>
-      <p class="hint">預設係而家可以免費、又接受圖片嘅模型。免費模型名單會變，如果讀唔到，可以改揀或者自己填另一個接受圖片嘅模型編號。</p>
-    </div>
-    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。撳「儲存設定」之後先會用新選擇。</p>
+    <p class="hint" id="settingsHint">每個服務用自己嘅金鑰。金鑰只儲存在呢部機，唔會寫入匯出檔。只有讀取收據先需要網絡。揀 HKUST 時用滑桿揀模型。撳「儲存設定」之後先會用新選擇。</p>
     <div class="row-actions">
       <button type="button" id="toggleKeys" class="ghost">顯示金鑰</button>
       <button type="button" id="saveSettings" class="primary">儲存設定</button>
@@ -1376,33 +1418,38 @@
 
   var PROVIDER_MODELS = {
     gemini: "gemini-3.5-flash-lite",
-    xai: "grok-4.7",
-    groq: "qwen/qwen3.8-27b"
+    xai: "grok-4.7"
   };
-  var OPENROUTER_DEFAULT = "nvidia/nemotron-3.5-super-vl:free";
+  var HKUST_MODELS = ["gemini-2.5-flash", "gpt-4o", "qwen/qwen3.8-max"];
+  var KNOWN_PROVIDERS = { gemini: true, xai: true, hkust: true };
 
   function settingsApi() {
     return window.ReceiptSettings || null;
   }
 
+  function hkustIndex(model) {
+    var found = HKUST_MODELS.indexOf(model);
+    return found < 0 ? 0 : found;
+  }
+
   function readConfig() {
     var fallback = {
       provider: "gemini",
-      openrouterModel: OPENROUTER_DEFAULT,
-      keys: { gemini: "", xai: "", groq: "", openrouter: "" }
+      hkustModel: HKUST_MODELS[0],
+      keys: { gemini: "", xai: "", hkust: "" }
     };
     var api = settingsApi();
     if (!api || !api.getConfig) return fallback;
     try {
       var parsed = JSON.parse(api.getConfig() || "{}");
+      var provider = KNOWN_PROVIDERS[parsed.provider] ? parsed.provider : "gemini";
       return {
-        provider: parsed.provider || "gemini",
-        openrouterModel: parsed.openrouterModel || OPENROUTER_DEFAULT,
+        provider: provider,
+        hkustModel: HKUST_MODELS[hkustIndex(parsed.hkustModel)],
         keys: {
           gemini: parsed.keys && parsed.keys.gemini ? parsed.keys.gemini : "",
           xai: parsed.keys && parsed.keys.xai ? parsed.keys.xai : "",
-          groq: parsed.keys && parsed.keys.groq ? parsed.keys.groq : "",
-          openrouter: parsed.keys && parsed.keys.openrouter ? parsed.keys.openrouter : ""
+          hkust: parsed.keys && parsed.keys.hkust ? parsed.keys.hkust : ""
         }
       };
     } catch (error) {
@@ -1410,17 +1457,39 @@
     }
   }
 
+  function applyHkustSlider() {
+    var slider = document.getElementById("hkustModel");
+    var index = Number(slider.value);
+    if (!isFinite(index)) index = 0;
+    index = Math.max(0, Math.min(HKUST_MODELS.length - 1, Math.round(index)));
+    slider.value = String(index);
+    var name = HKUST_MODELS[index];
+    slider.setAttribute("aria-valuenow", String(index));
+    slider.setAttribute("aria-valuetext", name);
+    var stops = document.querySelectorAll("#hkustModelStops span");
+    for (var i = 0; i < stops.length; i++) {
+      stops[i].classList.toggle("selected", i === index);
+    }
+    var caption = document.getElementById("hkustModelCaption");
+    if (caption) caption.textContent = "而家選擇：" + name;
+    return name;
+  }
+
   function applyProviderUi() {
     var provider = document.getElementById("providerSelect").value;
+    if (!KNOWN_PROVIDERS[provider]) {
+      document.getElementById("providerSelect").value = "gemini";
+      provider = "gemini";
+    }
     var fields = document.querySelectorAll("[data-provider-key]");
     for (var i = 0; i < fields.length; i++) {
       fields[i].classList.toggle("active", fields[i].getAttribute("data-provider-key") === provider);
     }
-    var wrap = document.getElementById("openrouterModelWrap");
+    var wrap = document.getElementById("hkustModelWrap");
     var hint = document.getElementById("modelHint");
-    if (provider === "openrouter") {
+    if (provider === "hkust") {
       wrap.hidden = false;
-      hint.textContent = "OpenRouter 可以自己揀或者填模型編號。";
+      hint.textContent = "HKUST 模型：" + applyHkustSlider();
     } else {
       wrap.hidden = true;
       hint.textContent = "預設模型：" + (PROVIDER_MODELS[provider] || "");
@@ -1434,9 +1503,8 @@
     if (provider.value !== config.provider) provider.value = "gemini";
     document.getElementById("keyGemini").value = config.keys.gemini;
     document.getElementById("keyXai").value = config.keys.xai;
-    document.getElementById("keyGroq").value = config.keys.groq;
-    document.getElementById("keyOpenrouter").value = config.keys.openrouter;
-    document.getElementById("openrouterModel").value = config.openrouterModel || OPENROUTER_DEFAULT;
+    document.getElementById("keyHkust").value = config.keys.hkust;
+    document.getElementById("hkustModel").value = String(hkustIndex(config.hkustModel));
     applyProviderUi();
   }
 
@@ -1445,7 +1513,7 @@
     var backdrop = document.getElementById("drawerBackdrop");
     var menu = document.getElementById("menuBtn");
     if (!drawer) return;
-    ["keyGemini", "keyXai", "keyGroq", "keyOpenrouter"].forEach(function (id) {
+    ["keyGemini", "keyXai", "keyHkust"].forEach(function (id) {
       var input = document.getElementById(id);
       if (input) input.type = "password";
     });
@@ -1488,13 +1556,19 @@
   document.getElementById("closeDrawerBottom").addEventListener("click", closeDrawer);
   document.getElementById("drawerBackdrop").addEventListener("click", closeDrawer);
   document.getElementById("providerSelect").addEventListener("change", applyProviderUi);
+  document.getElementById("hkustModel").addEventListener("input", function () {
+    var name = applyHkustSlider();
+    if (document.getElementById("providerSelect").value === "hkust") {
+      document.getElementById("modelHint").textContent = "HKUST 模型：" + name;
+    }
+  });
   document.addEventListener("keydown", function (event) {
     if (event.key === "Escape") closeDrawer();
   });
   document.getElementById("toggleKeys").addEventListener("click", function (event) {
     var button = event.currentTarget;
     var show = button.getAttribute("data-shown") !== "1";
-    ["keyGemini", "keyXai", "keyGroq", "keyOpenrouter"].forEach(function (id) {
+    ["keyGemini", "keyXai", "keyHkust"].forEach(function (id) {
       document.getElementById(id).type = show ? "text" : "password";
     });
     button.setAttribute("data-shown", show ? "1" : "0");
@@ -1507,18 +1581,19 @@
       hint.textContent = "呢度只可以喺手機 app 入面儲存金鑰。";
       return;
     }
+    var modelIndex = hkustIndex(HKUST_MODELS[Number(document.getElementById("hkustModel").value)]);
     var payload = {
       provider: document.getElementById("providerSelect").value,
-      openrouterModel: document.getElementById("openrouterModel").value.trim(),
+      hkustModel: HKUST_MODELS[modelIndex],
       keys: {
         gemini: document.getElementById("keyGemini").value.trim(),
         xai: document.getElementById("keyXai").value.trim(),
-        groq: document.getElementById("keyGroq").value.trim(),
-        openrouter: document.getElementById("keyOpenrouter").value.trim()
+        hkust: document.getElementById("keyHkust").value.trim()
       }
     };
+    if (!KNOWN_PROVIDERS[payload.provider]) payload.provider = "gemini";
     if (!api.saveConfig(JSON.stringify(payload))) {
-      hint.textContent = "儲存失敗。金鑰唔可以有空格，OpenRouter 模型編號只可以有英文、數字、點、斜線、冒號同橫線。";
+      hint.textContent = "儲存失敗。金鑰唔可以有空格或者控制字元。";
       return;
     }
     var selected = payload.keys[payload.provider] || "";
