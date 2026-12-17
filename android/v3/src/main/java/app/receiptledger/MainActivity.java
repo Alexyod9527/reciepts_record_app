@@ -134,7 +134,7 @@ public class MainActivity extends Activity {
         try {
             html = pageHtml();
         } catch (IOException error) {
-            html = "<!DOCTYPE html><meta charset=\"utf-8\"><title>收據記帳</title><p>無法載入頁面。</p>";
+            html = "<!DOCTYPE html><meta charset=\"utf-8\"><title>運輸記錄</title><p>無法載入頁面。</p>";
         }
         retireRemovedProviders();
         webView.loadDataWithBaseURL(PAGE_ORIGIN, html, "text/html", "UTF-8", null);

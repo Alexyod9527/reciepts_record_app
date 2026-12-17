@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#c2410c">
-<title>收據記帳</title>
+<title>運輸記錄</title>
 <!-- v3-pdf-script -->
 <style>
   :root {
@@ -349,7 +349,7 @@
 <body>
 <header>
   <button type="button" class="menu-btn" id="menuBtn" aria-controls="sideDrawer" aria-expanded="false">選單</button>
-  <h1>收據記帳</h1>
+  <h1>運輸記錄</h1>
 </header>
 <aside id="sideDrawer" aria-hidden="true" aria-label="設定同使用說明">
   <div class="drawer-scroll">
@@ -1070,7 +1070,7 @@
 
     var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
       '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
-      '<sheets><sheet name="收據記帳" sheetId="1" r:id="rId1"/></sheets>' +
+      '<sheets><sheet name="運輸記錄" sheetId="1" r:id="rId1"/></sheets>' +
       "</workbook>";
 
     var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
@@ -1123,14 +1123,14 @@
     var jpeg = window.ReceiptPdf.dataUrlToBytes(canvas.toDataURL("image/jpeg", 0.92));
     var pdf = window.ReceiptPdf.jpegToPdf(jpeg, canvas.width, canvas.height);
     var stamp = new Date().toISOString().slice(0, 10);
-    deliverFile("收據記帳_" + stamp + ".pdf", new Blob([pdf], { type: "application/pdf" }));
+    deliverFile("運輸記錄_" + stamp + ".pdf", new Blob([pdf], { type: "application/pdf" }));
   }
 
   function exportXlsx() {
     var bytes = buildXlsx(filtered());
     var stamp = new Date().toISOString().slice(0, 10);
     downloadBlob(
-      "收據記帳_" + stamp + ".xlsx",
+      "運輸記錄_" + stamp + ".xlsx",
       new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })
     );
   }
@@ -1162,12 +1162,12 @@
     lines.push(["", "", "", "", "", "", "", "", "", "總數:", sums.total]);
     var csv = "\uFEFF" + lines.map(function (r) { return r.map(csvEscape).join(","); }).join("\r\n");
     var stamp = new Date().toISOString().slice(0, 10);
-    download("收據記帳_" + stamp + ".csv", csv, "text/csv;charset=utf-8");
+    download("運輸記錄_" + stamp + ".csv", csv, "text/csv;charset=utf-8");
   }
 
   function exportBackup() {
     var payload = { app: "receipt-ledger", version: 1, exportedAt: new Date().toISOString(), entries: entries };
-    download("收據記帳備份.json", JSON.stringify(payload, null, 2), "application/json");
+    download("運輸記錄備份.json", JSON.stringify(payload, null, 2), "application/json");
   }
 
   function confirmImport() {

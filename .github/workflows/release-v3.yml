@@ -1,10 +1,10 @@
-name: Release v3
+name: Release v4
 
 "on":
   workflow_dispatch:
   push:
     tags:
-      - "v3.*"
+      - "v4.*"
 
 permissions:
   contents: write
@@ -70,7 +70,7 @@ jobs:
           fi
           echo "RELEASE_KEYSTORE_PATH=${keystore}" >> "${GITHUB_ENV}"
 
-      - name: Build the v3 release APK
+      - name: Build the v4 release APK
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -103,14 +103,20 @@ jobs:
             echo "::error::The APK is signed with the previous certificate ${old}"
             exit 1
           fi
-          badging="$("${aapt}" dump badging "${apk}" | head -1)"
-          echo "${badging}"
-          printf '%s\n' "${badging}" | grep -q "versionCode='9'"
-          printf '%s\n' "${badging}" | grep -q "versionName='3.6'"
+          badging="$("${aapt}" dump badging "${apk}")"
+          printf '%s\n' "${badging}" | head -5
+          printf '%s\n' "${badging}" | grep -q "versionCode='10'"
+          printf '%s\n' "${badging}" | grep -q "versionName='4.0'"
           printf '%s\n' "${badging}" | grep -q "name='app.receiptledger'"
-          cp "${apk}" receipt-ledger-v3.6.apk
+          printf '%s\n' "${badging}" | grep -q "application-label:'運輸記錄'"
+          expected="1f88ce7ff7badf63cce2ea897020bdd6b3be412d0cd833bae6d1f34b4e619d48"
+          if [ "${sha}" != "${expected}" ]; then
+            echo "::error::The APK certificate ${sha} is not the version 3.6 certificate ${expected}"
+            exit 1
+          fi
+          cp "${apk}" receipt-ledger-v4.apk
 
-      - name: Publish GitHub release v3.6.0
+      - name: Publish GitHub release v4.0.0
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -119,19 +125,21 @@ jobs:
           from pathlib import Path
           from textwrap import dedent
           Path("notes.md").write_text(dedent("""\
-          版本 3.6 用咗新嘅簽署，唔可以覆蓋安裝版本 3.5 或者更早嘅版本。
+          版本 4 個名係「運輸記錄」。
 
-          請先喺舊 app 匯出 JSON 備份，卸載舊 app，再安裝版本 3.6，然後撳「匯入備份」還原紀錄。
+          版本 4 同版本 3.6 用同一把新簽署，可以直接覆蓋安裝版本 3.6，唔使卸載。
 
-          功能同版本 3.5 一樣：Gemini、Grok、HKUST 下拉選單、一格金鑰、讀取中視窗，同「說明」「設定」開關。匯出預設係 PDF。說明入面有 GitHub 連結，會用手機瀏覽器打開。
+          版本 4 唔可以覆蓋安裝版本 3.5 或者更早嘅版本，因為嗰啲版本用舊簽署。請先喺舊 app 匯出 JSON 備份，卸載舊 app，再安裝版本 4，然後撳「匯入備份」還原紀錄。
 
-          - receipt-ledger-v3.6.apk
+          請唔好安裝用舊簽署嘅舊版本。
+
+          - receipt-ledger-v4.apk
           """), encoding="utf-8")
           PY
-          if gh release view v3.6.0 >/dev/null 2>&1; then
-            gh release upload v3.6.0 receipt-ledger-v3.6.apk --clobber
+          if gh release view v4.0.0 >/dev/null 2>&1; then
+            gh release upload v4.0.0 receipt-ledger-v4.apk --clobber
           else
-            gh release create v3.6.0 receipt-ledger-v3.6.apk --target "${GITHUB_SHA}" --title "收據記帳 3.6.0" --notes-file notes.md
+            gh release create v4.0.0 receipt-ledger-v4.apk --target "${GITHUB_SHA}" --title "運輸記錄 4.0.0" --notes-file notes.md
           fi
 
       - name: Add the signed APK to the repository
@@ -140,11 +148,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add receipt-ledger-v3.6.apk
+          git add receipt-ledger-v4.apk
           if git diff --cached --quiet; then
             exit 0
           fi
-          git commit -m "Add the signed receipt ledger 3.6 package."
+          git commit -m "Add the signed version 4 package."
           git push origin HEAD:main
 
       - name: Delete temporary keystore
