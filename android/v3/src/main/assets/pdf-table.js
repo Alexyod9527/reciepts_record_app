@@ -92,7 +92,7 @@
       feeText(sums[0]), feeText(sums[1]), feeText(sums[2]), feeText(sums[3]), totalText(sums[4])
     ]);
     return {
-      title: "收據記帳",
+      title: "運輸記錄",
       subtitle: "共 " + list.length + " 筆",
       headers: HEADERS.slice(),
       weights: WEIGHTS.slice(),

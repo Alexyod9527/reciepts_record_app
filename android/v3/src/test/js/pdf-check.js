@@ -53,6 +53,7 @@ assert.notStrictEqual(pdf.formatPdfDate("2026-12-11"), "46367");
 assert.notStrictEqual(pdf.formatPdfDate(46367), "46367");
 
 const model = pdf.tableFromEntries(sample);
+assert.strictEqual(model.title, "運輸記錄");
 assert.deepStrictEqual(model.headers, pdf.HEADERS);
 assert.strictEqual(model.rows[0][0], "11/12/2026");
 assert.strictEqual(model.rows[1][0], "11/12/2026");
