@@ -250,6 +250,12 @@ public class LedgerV3Test {
         assertTrue(drawer.contains("id=\"settingsHeading\""));
         assertTrue(drawer.contains("id=\"helpPanel\""));
         assertTrue(drawer.contains("id=\"repoLink\""));
+        assertTrue(html.contains("<title>運輸記錄</title>"));
+        assertTrue(html.contains("<h1>運輸記錄</h1>"));
+        assertTrue(html.contains("sheet name=\"運輸記錄\""));
+        assertTrue(html.contains("讀取緊收據，請稍等"));
+        assertFalse(html.contains("收據記帳"));
+        assertTrue(html.contains("var STORAGE_KEY = \"receipt-ledger-v1\""));
         assertTrue(drawer.contains("href=\"https://github.com/Alexyod9527/reciepts_record_app\""));
         assertTrue(drawer.contains("GitHub：下載最新版本同說明"));
         assertTrue(MainActivity.opensExternally("https://github.com/Alexyod9527/reciepts_record_app"));
